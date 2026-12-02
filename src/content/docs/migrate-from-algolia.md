@@ -1,18 +1,13 @@
 ---
 title: Migrate from Algolia
-description: "The hosted connection changes: application ID, API key and hosts."
-lastUpdated: 2026-12-02
+description: "Keep the official Algolia client and change three values: application ID, API key and hosts."
 ---
 
-**Checked: 2026-12-02.** Hosted production: API `944db40`, engine `v1.0.23`.
+Flapjack Cloud implements the Algolia Search API. To move an application, keep the official Algolia client and change three values: the application ID, the API key and the hosts.
 
-**Scope: Flapjack Cloud.**
+## Change the connection
 
-## The connection diff
-
-Keep the official Algolia client. Replace its application ID with your Cloud account's application ID, replace its key with a Cloud API key, and set `hosts` to the hosted search front door.
-
-Copy your own credentials from the Connect card at [cloud.flapjack.foo](https://cloud.flapjack.foo); do not use the engine administrator key or another account's application ID. Keep a write-capable key on the backend.
+Copy your application ID and API key from the Connect card at [cloud.flapjack.foo](https://cloud.flapjack.foo), then set `hosts` to `search.flapjack.foo`:
 
 ```js
 import { algoliasearch } from 'algoliasearch';
@@ -28,14 +23,27 @@ const result = await client.searchSingleIndex({
 console.log(result.nbHits);
 ```
 
-This exact search was executed with `algoliasearch` 5.64.0 against a production demo account on the date above: 50 total records, five returned. The example reads an existing `products` index and creates no data. Use the name of an index you have already populated.
+This sample was run with `algoliasearch` 5.64.0 against a 50-record `products` index on Flapjack Cloud and returned five hits. Replace `products` with one of your own indexes.
+
+Version 4 of the JavaScript client works too; see [JavaScript Client](/clients/javascript/#version-4).
+
+## Move your data
+
+Flapjack Cloud creates an index the first time you write to it, so you can load data with the calls you already use: `saveObjects` to add records, `replaceAllObjects` to swap the full contents of an index, and `waitForTask` to wait for either. [Copy records from Algolia](/api/indexing/#copy-records-from-algolia) shows a script that reads an Algolia index and writes it to Flapjack Cloud.
+
+Then apply your index configuration:
+
+- [Settings](/api/settings/) with `setSettings`.
+- [Rules and synonyms](/api/rules-and-synonyms/) with `saveRules` and `saveSynonyms`.
+
+## Update your frontend
+
+Create a frontend key in the console under **API Keys** and use it in browser code in place of your Algolia search-only key. Keep keys that can write on your backend. If you use InstantSearch.js, pass it a client configured with the same `hosts` value; see [InstantSearch.js](/guides/instantsearch/).
 
 ## Compatibility
 
-Changing the connection does not establish complete Algolia feature parity. Read the [supported routes, refusals and limits](/compatibility-and-limits/). In particular, key administration and secured search keys are not front-door capabilities.
+Indexing, search, facets, filters, highlighting, browsing, settings, rules, synonyms and task polling work through the same client methods you use with Algolia. Search results for typo tolerance, prefix matching, filtering, faceting, highlighting and custom ranking are tested against results recorded from Algolia.
 
-Data loading and task polling use the [Indexing API](/api/indexing/); settings use the [Settings API](/api/settings/). Verify your own record counts, facets and results before switching an application.
+Some Algolia features are not supported yet. Before you switch, check your application against [Compatibility and limits](/compatibility-and-limits/): it lists the supported routes, the tested client methods, the features that are not supported yet, and the plan and request limits.
 
-## Other migration guides
-
-The [Typesense migration guide](/migrate-from-typesense/) and [Meilisearch migration guide](/migrate-from-meilisearch/) are being prepared separately. These links reserve their destinations; this update does not supply those guides.
+*Last verified: 2026-12-02 against Flapjack Cloud (engine v1.0.23).*

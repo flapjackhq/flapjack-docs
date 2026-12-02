@@ -33,5 +33,45 @@
     "engine/flapjack-server/src/main.rs": "31c62521377ea61868e3f611ef56e343c8073a0f991aa8ef3349df77b30d7c45",
     "LICENSE": "48255018b41fc0e965b1115af7e6779bc218bb8a6747d561da800d5022622aa2"
   },
-  "engine_source_license": "Elastic License 2.0"
+  "engine_source_license": "Elastic License 2.0",
+  "hosted_journey": {
+    "commit": "944db40a45993d989c7a5eeed8d9f0c160e99b6c",
+    "source_sha256": {
+      "web/tests/e2e-ui/full/algolia_migrant_journey.spec.ts": "b00c778432d03336a4bbfe558c696ad954173f57c0b1b3277388e8e8e30a28fc",
+      "web/tests/fixtures/algolia_migrant/sdk.mjs": "1d6dca01c0d93cf258fe96d93ef43bee1646f3749ae08004efb46144aa4d92f0",
+      "web/tests/fixtures/algolia_migrant/fixture.json": "264ed917dab674a894d537e83004fedeb035e80ad41eb8fb43b1864d03553eba",
+      "web/tests/fixtures/algolia_migrant/expected-fail.json": "20a95403880a086f11b5e1205b3a11216a7b0812c90f4b16e278d339125c03c6",
+      "web/tests/fixtures/algolia_migrant/report.ts": "a99f53e722f20430cbcf1e99604538edb288f4ba0ce2965557a911871ea026b7",
+      "web/tests/fixtures/algolia_migrant/probe.mjs": "f865aa0cb861523721f7ffccd36d795375f4e3b8ef2f0754b39a9c8cbea4277a"
+    },
+    "client_v4": "algoliasearch 4.27.0",
+    "tested_client_methods": {
+      "saveObjects": "5.firstWriteNoConsole",
+      "replaceAllObjects": "5.replaceAllObjects",
+      "waitForTask": "6.*.waitForTask",
+      "searchSingleIndex": "7.01-7.25, 7.27",
+      "searchForFacetValues": "7.26",
+      "browseObjects": "8.browseObjects",
+      "setSettings": "6.*.setSettings",
+      "saveSynonyms": "9.synonyms",
+      "saveRules": "9.rules",
+      "listIndices": "10.listIndices"
+    },
+    "other_documented_client_methods": {
+      "getSettings": "read-only production check on checked_on",
+      "search": "v4.searchAndSaveObjects",
+      "initIndex": "v4.searchAndSaveObjects"
+    },
+    "not_supported": {
+      "11.addApiKey": "`/1/keys`",
+      "11.securedSearch": "`generateSecuredApiKey`",
+      "11.getObjects": "Cross-index `getObjects`",
+      "11.multipleBatch": "Cross-index `multipleBatch`",
+      "11.sortReplica": "not supported yet: replicas"
+    },
+    "errors": {
+      "11.securedSearch": "403 Invalid Application-Id or API-Key",
+      "11.replaceAllObjects": "409 index_limit_reached"
+    }
+  }
 }

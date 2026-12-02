@@ -1,19 +1,64 @@
 ---
 title: API Overview
-description: "Two separate surfaces: hosted search and account control."
-lastUpdated: 2026-12-02
+description: "Base URL, authentication, tasks and errors for the Flapjack Cloud search API."
 ---
 
-**Checked: 2026-12-02.** Hosted production: API `944db40`, engine `v1.0.23`.
+Flapjack Cloud implements the Algolia Search API. Requests and responses on the supported routes follow Algolia's format, so the official Algolia clients and the [Algolia Search API reference](https://www.algolia.com/doc/rest-api/search) apply. The differences are listed in [Compatibility and limits](/compatibility-and-limits/).
 
-**Scope: Flapjack Cloud.**
+## Base URL
 
-## Search endpoint
+```text
+https://search.flapjack.foo
+```
 
-`https://search.flapjack.foo` serves the accepted Algolia-compatible routes. Use the official clients with your Cloud account's application ID and API key. The cell translates account-owned index names; do not construct physical engine index names.
+All search and indexing requests go to this host over HTTPS.
 
-## Account control
+## Authentication
 
-`https://api.flapjack.foo` serves account and console operations. It is not a substitute search host. The console is at [cloud.flapjack.foo](https://cloud.flapjack.foo).
+Send your application ID and API key with every request:
 
-The [Compatibility and limits](/compatibility-and-limits/) page lists the actual cell route families. The engine's full OpenAPI contains additional direct-engine routes and must not be treated as the hosted front-door specification.
+```http
+X-Algolia-Application-Id: YOUR_APPLICATION_ID
+X-Algolia-API-Key: YOUR_API_KEY
+```
+
+Both values are on the Connect card in the console at [cloud.flapjack.foo](https://cloud.flapjack.foo). The application ID is specific to your account. The official clients set these headers for you.
+
+Create and manage API keys in the console under **API Keys**. Use a frontend key in browser code and keep keys that can write on your backend.
+
+## Routes
+
+| Area | Routes | Page |
+| --- | --- | --- |
+| Search | `/query`, `/*/queries`, `/browse`, facet value search | [Search](/api/search/) |
+| Records | `/batch`, single-record routes, `/clear`, `/deleteByQuery` | [Indexing](/api/indexing/) |
+| Indexes | `GET /1/indexes`, delete, copy and move | [Index Management](/api/index-management/) |
+| Settings | `/settings` | [Settings](/api/settings/) |
+| Rules and synonyms | `/rules/...`, `/synonyms/...` | [Rules and Synonyms](/api/rules-and-synonyms/) |
+| Tasks | `/task/{taskID}` | [Indexing](/api/indexing/#wait-for-a-task) |
+
+The complete list is in [Supported routes](/compatibility-and-limits/#supported-routes).
+
+## Index names
+
+Index names belong to your account. Use the names you choose in every request; `listIndices` returns them unchanged. An index is created the first time you write to it.
+
+## Tasks
+
+Writes are asynchronous. A write returns a `taskID`; the change is visible to searches once that task completes. Wait with the client's `waitForTask`, or poll `GET /1/indexes/{indexName}/task/{taskID}`.
+
+## Errors
+
+| Status | Message | Meaning |
+| --- | --- | --- |
+| `403` | `Invalid Application-Id or API-Key` | The application ID and API key were not accepted. A request signed with a secured API key gets this response. |
+| `400` | `not supported yet: replicas` | The settings update contains `replicas`. |
+| `409` | `index_limit_reached` | The operation needs a new index and your account has none left. |
+
+[Not supported yet](/compatibility-and-limits/#not-supported-yet) lists the operations that are rejected.
+
+## Account API
+
+The console uses a separate account API at `https://api.flapjack.foo`. It does not serve search or indexing requests.
+
+*Last verified: 2026-12-02 against Flapjack Cloud (engine v1.0.23).*

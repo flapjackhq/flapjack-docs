@@ -1,20 +1,28 @@
 import type { APIRoute } from 'astro'
 import { getCollection } from 'astro:content'
+import facts from '../../tests/verified-facts.json'
+import { byReadingOrder } from '../lib/reading-order'
 
 export const GET: APIRoute = async () => {
   const docs = await getCollection('docs')
 
-  // Sort by route so the index is stable across builds — an unstable index
+  // A fixed order keeps the index stable across builds — an unstable index
   // produces noisy diffs and defeats caching for agents that fetch it often.
-  const entries = [...docs].sort((a, b) => a.id.localeCompare(b.id))
+  const entries = [...docs].sort(byReadingOrder)
 
   const lines: string[] = [
     '# Flapjack',
     '',
-    'Search engine with an Algolia-compatible API, plus Flapjack Cloud,',
-    'the hosted service. Hosted and self-hosted instructions are labeled separately.',
+    '> Flapjack is a search engine with an Algolia-compatible API. Flapjack Cloud is',
+    '> the hosted service: keep the official Algolia client and change the application',
+    `> ID, the API key and the hosts (${facts.host}). The engine can also be self-hosted.`,
     '',
-    'Verified 2026-12-02: hosted API 944db40, engine v1.0.23, region us-east-1.',
+    'Pages about Flapjack Cloud and pages about the self-hosted engine are separate.',
+    'Start with /getting-started/ to connect, /migrate-from-algolia/ to move an existing',
+    'application, and /compatibility-and-limits/ for supported routes, features that are',
+    'not supported yet, and limits.',
+    '',
+    `Last verified: ${facts.checked_on} against Flapjack Cloud (engine v${facts.engine_version}), region ${facts.region}.`,
     'Full text: https://docs.flapjack.foo/llms-full.txt',
     'Sitemap: https://docs.flapjack.foo/sitemap.xml',
     '',

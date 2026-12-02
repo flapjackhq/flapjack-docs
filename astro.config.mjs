@@ -37,6 +37,7 @@ export default defineConfig({
 						{ label: 'Indexing', slug: 'api/indexing' },
 						{ label: 'Index Management', slug: 'api/index-management' },
 						{ label: 'Settings', slug: 'api/settings' },
+						{ label: 'Rules and Synonyms', slug: 'api/rules-and-synonyms' },
 					],
 				},
 				{

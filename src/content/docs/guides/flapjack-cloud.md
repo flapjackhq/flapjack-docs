@@ -1,25 +1,47 @@
 ---
 title: Flapjack Cloud
-description: "Current hosted endpoints, region and published pricing."
-lastUpdated: 2026-12-02
+description: "The hosted Flapjack service: endpoints, console, region and pricing."
 ---
 
-**Checked: 2026-12-02.** Hosted production: API `944db40`, engine `v1.0.23`.
+Flapjack Cloud is the hosted Flapjack service. You get an application ID and API keys, and you send search and indexing requests with the official Algolia clients.
 
-**Scope: Flapjack Cloud.**
+## Endpoints
 
-## Connect
+| Purpose | Address |
+| --- | --- |
+| Console and sign-up | [cloud.flapjack.foo](https://cloud.flapjack.foo) |
+| Search and indexing | `https://search.flapjack.foo` |
 
-Console: [cloud.flapjack.foo](https://cloud.flapjack.foo). Hosted search: `https://search.flapjack.foo`. Use your account's application ID and an API key with the permissions your application needs. The control-plane API at `https://api.flapjack.foo` is a different surface from the search endpoint.
+[Getting Started](/getting-started/) shows how to connect. The console itself uses a separate account API at `https://api.flapjack.foo`, which does not serve search or indexing requests.
+
+## Console
+
+In the console you can:
+
+- Copy your application ID and API key from the Connect card.
+- Create API keys under **API Keys**, including a frontend key for browser code.
+- View and delete indexes under **Indexes**.
+- Delete your account under **Account**.
+
+You do not need the console to create an index. The first write through the API creates it.
 
 ## Region
 
-The live customer region catalog lists only **us-east-1 — US East (N. Virginia)**. Its `managed_recovery` value is false. This documentation does not offer HA or nearest-region routing.
+Flapjack Cloud runs in one region: **us-east-1**, US East (N. Virginia).
 
-## Published pricing
+## Pricing
 
-The public [pricing page](https://cloud.flapjack.foo/pricing) shows a free tier of **3 indices**, **100,000 records**, **250 MB** hot storage and **50,000 searches/month**, with no minimum spend on the free plan.
+The free tier has no minimum spend and includes:
 
-Its published hot-storage rate is **$0.05/MB-month** and paid-plan minimum is **$15/month**. These are pricing facts, not a promise that paid activation is available: the billing page says **Paid plans coming soon** and does not provide a card form. Do not plan an automatic upgrade past the free limits.
+| Free tier | Limit |
+| --- | --- |
+| Indexes | 3 |
+| Records | 100,000 |
+| Hot storage | 250 MB |
+| Searches | 50,000 per month |
 
-See [Compatibility and limits](/compatibility-and-limits/) for request and record limits.
+The published rate for hot storage is **$0.05/MB-month**, and paid plans have a **$15/month** minimum. Paid plans are coming soon and cannot be activated yet, so plan your usage within the free tier. The [pricing page](https://cloud.flapjack.foo/pricing) has the current figures.
+
+Request and record size limits are in [Compatibility and limits](/compatibility-and-limits/).
+
+*Last verified: 2026-12-02 against Flapjack Cloud (engine v1.0.23).*

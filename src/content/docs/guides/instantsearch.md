@@ -1,19 +1,52 @@
 ---
 title: InstantSearch.js
-description: "Point an existing search UI at the hosted search endpoint."
-lastUpdated: 2026-12-02
+description: "Build a search UI on Flapjack Cloud with InstantSearch.js and the Algolia lite client."
 ---
 
-**Checked: 2026-12-02.** Hosted production: API `944db40`, engine `v1.0.23`.
+[InstantSearch.js](https://www.algolia.com/doc/guides/building-search-ui/what-is-instantsearch/js) works with Flapjack Cloud when you give it a search client that points at `search.flapjack.foo`.
 
-**Scope: Flapjack Cloud.**
+## Before you start
 
-InstantSearch is a UI layer; its search client still needs the Cloud application ID, key and front-door host. Use the [official-client connection example](/migrate-from-algolia/).
+- Create a frontend key in the console under **API Keys**. Use it in the browser, and keep keys that can write on your backend. A new key can take up to a minute to become active.
+- Add the attributes you want to refine on to [`attributesForFaceting`](/api/settings/).
 
-```js
-const searchClient = algoliasearch(applicationId, searchKey, {
-  hosts: [{ url: 'search.flapjack.foo', protocol: 'https', accept: 'readWrite' }],
-});
+## Example
+
+```sh
+npm install algoliasearch instantsearch.js
 ```
 
-Use a search-only key for browser code. A browser must not receive a write-capable backend key. The cell accepts the multi-index query route used by search clients. This is not a claim that every InstantSearch widget or Algolia feature is supported: verify the widgets and settings your application uses against [Compatibility and limits](/compatibility-and-limits/).
+```js
+import instantsearch from 'instantsearch.js';
+import { searchBox, hits, refinementList, pagination, configure } from 'instantsearch.js/es/widgets';
+import { liteClient } from 'algoliasearch/lite';
+
+const searchClient = liteClient(applicationId, frontendKey, {
+  hosts: [{ url: 'search.flapjack.foo', protocol: 'https', accept: 'readWrite' }],
+});
+
+const search = instantsearch({ indexName: 'products', searchClient });
+
+search.addWidgets([
+  searchBox({ container: '#search', placeholder: 'Search products' }),
+  hits({
+    container: '#hits',
+    templates: { item: (hit, { html }) => html`<span>${hit.name}</span>` },
+  }),
+  refinementList({ container: '#filters', attribute: 'category' }),
+  pagination({ container: '#pages' }),
+  configure({ hitsPerPage: 10 }),
+]);
+
+search.start();
+```
+
+The page needs elements with the ids `search`, `hits`, `filters` and `pages`.
+
+## Tested widgets
+
+`searchBox`, `hits`, `refinementList`, `pagination` and `configure` are tested in a browser against Flapjack Cloud: results render, a refinement narrows them, and pagination moves to the next page.
+
+`sortBy` switches between replica indexes, and replicas are not supported yet. See [Not supported yet](/compatibility-and-limits/#not-supported-yet).
+
+*Last verified: 2026-12-02 against Flapjack Cloud (engine v1.0.23).*

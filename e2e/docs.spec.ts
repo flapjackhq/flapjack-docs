@@ -1,5 +1,11 @@
+import { readFileSync } from 'node:fs'
 import { test, expect } from '@playwright/test'
 import { fetchDocResource } from './fixtures'
+
+// The same snapshot the committed-claims test reads; pages carry one
+// "Last verified" line built from it.
+const facts = JSON.parse(readFileSync(new URL('../tests/verified-facts.json', import.meta.url), 'utf8'))
+const LAST_VERIFIED = `Last verified: ${facts.checked_on} against Flapjack`
 
 test.describe('Docs site — Home', () => {
   test('home page loads with title', async ({ page }) => {
@@ -20,7 +26,7 @@ test.describe('Docs site — Home', () => {
     await page.goto('/')
     const main = page.locator('main')
     await expect(main).toContainText('Algolia-compatible API')
-    await expect(main).toContainText('Self-host the engine separately')
+    await expect(main).toContainText('The self-hosted engine')
     // Pricing wording is asserted against the product SSOT in the
     // "Published claims" block below, not by a loose substring match here.
     // A previous revision asserted "$19/mo" — a plan tier that was removed
@@ -33,8 +39,9 @@ test.describe('Docs site — Getting Started', () => {
   test('getting started page loads with content', async ({ page }) => {
     await page.goto('/getting-started/')
     await expect(page.locator('h1')).toContainText('Getting Started')
-    // Hosted setup stays separate from the self-hosted Docker instructions.
-    await expect(page.getByRole('heading', { name: /Hosted service/i })).toBeVisible()
+    // Hosted setup stays separate from the self-hosted instructions.
+    await expect(page.getByRole('heading', { name: /Connect to Flapjack Cloud/i })).toBeVisible()
+    await expect(page.getByRole('heading', { name: /Self-hosted engine/i })).toBeVisible()
   })
 
   test('sidebar navigation is present', async ({ page }) => {
@@ -63,11 +70,11 @@ test.describe('Docs site — Migrate from Algolia', () => {
   test('migration page states the actual connection changes without an invented export workflow', async ({ page }) => {
     await page.goto('/migrate-from-algolia/')
     const content = page.locator('main')
-    for (const value of ['application ID', 'API key', 'hosts', 'search.flapjack.foo', 'searchSingleIndex', '5.64.0', '50 total records', 'five returned']) await expect(content).toContainText(value)
+    for (const value of ['application ID', 'API key', 'hosts', 'search.flapjack.foo', 'searchSingleIndex', '5.64.0', '50-record', 'five hits']) await expect(content).toContainText(value)
     await expect(content).not.toContainText('Single admin key')
-    await expect(content.getByRole('link', { name: 'supported routes, refusals and limits' })).toHaveAttribute('href', '/compatibility-and-limits/')
-    await expect(content.getByRole('link', { name: 'Typesense migration guide' })).toHaveAttribute('href', '/migrate-from-typesense/')
-    await expect(content.getByRole('link', { name: 'Meilisearch migration guide' })).toHaveAttribute('href', '/migrate-from-meilisearch/')
+    await expect(content.getByRole('link', { name: 'Compatibility and limits', exact: true })).toHaveAttribute('href', '/compatibility-and-limits/')
+    // No links to migration guides that do not exist yet.
+    await expect(page.locator('a[href*="migrate-from-typesense"], a[href*="migrate-from-meilisearch"]')).toHaveCount(0)
   })
 
 })
@@ -136,6 +143,12 @@ test.describe('Docs site — API Reference', () => {
     await page.goto('/api/settings/')
     await expect(page.locator('h1')).toContainText('Settings API')
   })
+
+  test('rules and synonyms API page loads with code examples', async ({ page }) => {
+    await page.goto('/api/rules-and-synonyms/')
+    await expect(page.locator('h1')).toContainText('Rules and Synonyms API')
+    await expect(page.locator('pre code').first()).toBeVisible()
+  })
 })
 
 test.describe('Docs site — Client Libraries', () => {
@@ -183,6 +196,7 @@ test.describe('Docs site — Navigation', () => {
       '/api/indexing/',
       '/api/index-management/',
       '/api/settings/',
+      '/api/rules-and-synonyms/',
       '/clients/javascript/',
       '/clients/python/',
       '/clients/curl/',
@@ -272,6 +286,7 @@ const ALL_DOC_PAGES = [
   '/api/indexing/',
   '/api/index-management/',
   '/api/settings/',
+  '/api/rules-and-synonyms/',
   '/clients/javascript/',
   '/clients/python/',
   '/clients/curl/',
@@ -413,19 +428,29 @@ test.describe('Docs site — Machine-readable current facts', () => {
       const mdPath = path === '/' ? '/index.md' : `${path.replace(/\/$/, '')}.md`
       const markdown = await fetchDocResource(request, mdPath)
       const body = await markdown.text()
-      expect(body).toContain('Checked: 2026-12-02')
-      expect(body).toMatch(/Scope: (Flapjack Cloud|self-hosted engine|documentation navigation)/)
+      expect(body).toContain(LAST_VERIFIED)
+      expect(body).toContain(`v${facts.engine_version}`)
+      // Verification stays out of the reader's way: no audit banner, no revision hash.
+      expect(body).not.toContain('Checked:')
+      expect(body).not.toContain(facts.api_sha.slice(0, 7))
       expect(fullBody).toContain(body.trim())
     }
   })
 
-  test('compatibility page distinguishes live limits, refusals and region', async ({ page }) => {
+  test('compatibility page distinguishes live limits, unsupported features and region', async ({ page }) => {
     await page.goto('/compatibility-and-limits/')
     const main = page.getByRole('main')
-    for (const value of ['944db40', 'v1.0.23', '100,000', '250 MB', '50,000', '1,048,576', '10,485,760', 'us-east-1', '11.addApiKey', '11.securedSearch', '11.getObjects', '11.multipleBatch', 'not supported yet: replicas']) await expect(main).toContainText(value)
+    for (const value of ['v1.0.23', '100,000', '250 MB', '50,000', '1,048,576', '10,485,760', 'us-east-1', '/1/keys', 'generateSecuredApiKey', 'getObjects', 'multipleBatch', 'not supported yet: replicas', 'index_limit_reached']) await expect(main).toContainText(value)
     await expect(main).toContainText('Sorted replicas are not available')
-    await expect(main).toContainText('Hosted HA and nearest-region routing are not available')
-    await expect(main).toContainText('146 operations')
-    await expect(main).toContainText('Paid plans coming soon')
+    await expect(main).toContainText('High availability and nearest-region routing are not available')
+    await expect(main).toContainText('Paid plans are coming soon and cannot be activated yet')
+  })
+
+  test('llms.txt introduces the product and its verification date without internal revisions', async ({ request }) => {
+    const body = await (await fetchDocResource(request, '/llms.txt')).text()
+    expect(body).toContain('Algolia-compatible API')
+    expect(body).toContain(facts.host)
+    expect(body).toContain(`${LAST_VERIFIED} Cloud (engine v${facts.engine_version}), region ${facts.region}.`)
+    expect(body).not.toContain(facts.api_sha.slice(0, 7))
   })
 })

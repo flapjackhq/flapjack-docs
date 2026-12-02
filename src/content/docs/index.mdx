@@ -1,12 +1,12 @@
 ---
 title: Flapjack Documentation
-description: Checked documentation for the hosted search service and self-hosted engine.
+description: A search engine with an Algolia-compatible API. Use Flapjack Cloud, the hosted service, or run the engine yourself.
 template: splash
 hero:
   title: Flapjack Documentation
-  tagline: Hosted search and the self-hosted engine, with explicit compatibility boundaries.
+  tagline: A search engine with an Algolia-compatible API. Use it hosted on Flapjack Cloud, or run the engine yourself.
   actions:
-    - text: Choose your setup
+    - text: Get started
       link: /getting-started/
       icon: right-arrow
     - text: Compatibility and limits
@@ -14,23 +14,25 @@ hero:
       variant: minimal
 ---
 
-import { Card, CardGrid } from '@astrojs/starlight/components';
-
-**Checked: 2026-12-02.** Hosted production: API `944db40`, engine `v1.0.23`.
-
-**Scope: documentation navigation.**
+import { CardGrid, LinkCard } from '@astrojs/starlight/components';
 
 <CardGrid>
-  <Card title="Getting Started" icon="rocket">[Getting Started](/getting-started/) — choose the hosted service or a local engine.</Card>
-  <Card title="Migrate from Algolia" icon="right-arrow">[Migrate from Algolia](/migrate-from-algolia/) — the executed official-client connection example.</Card>
-  <Card title="API Reference" icon="document">[API Reference](/api/overview/) — distinguish the search front door from account control.</Card>
-  <Card title="Client Libraries" icon="seti:javascript">[Client Libraries](/clients/javascript/) — use the official Algolia client.</Card>
+  <LinkCard title="Getting Started" description="Connect to Flapjack Cloud, index records and run a search." href="/getting-started/" />
+  <LinkCard title="Migrate from Algolia" description="Keep the official Algolia client. Change the application ID, API key and hosts." href="/migrate-from-algolia/" />
+  <LinkCard title="API Reference" description="Supported routes for search, indexing, settings, rules and synonyms." href="/api/overview/" />
+  <LinkCard title="Client Libraries" description="Use the official Algolia JavaScript and Python clients, or call the API with cURL." href="/clients/javascript/" />
 </CardGrid>
 
 ## What is Flapjack?
 
-Flapjack is a search engine with an Algolia-compatible API. Flapjack Cloud is the hosted service at [cloud.flapjack.foo](https://cloud.flapjack.foo), using `search.flapjack.foo` for search traffic.
+Flapjack is a search engine with an Algolia-compatible API. Its source is available under the Elastic License 2.0.
 
-Self-host the engine separately using the [Self-Hosting guide](/guides/self-hosting/). Cloud and self-hosted credentials and endpoints are different.
+**Flapjack Cloud** is the hosted service. Create an account at [cloud.flapjack.foo](https://cloud.flapjack.foo) and send search and indexing requests to `search.flapjack.foo` with the official Algolia clients. To move an application from Algolia, change three values: the application ID, the API key and the hosts. The [migration guide](/migrate-from-algolia/) shows the change, and the [compatibility page](/compatibility-and-limits/) lists what is supported.
 
-The hosted pricing page publishes **$0.05/MB-month** hot storage and a free tier of **3 indices, 100,000 records, 250 MB and 50,000 searches/month**. Paid plans are not enabled for activation in this checked version. See [Flapjack Cloud](/guides/flapjack-cloud/) and [Compatibility and limits](/compatibility-and-limits/).
+**The self-hosted engine** runs on your own machine. It has its own address and credentials, separate from Flapjack Cloud. See [Self-Hosting](/guides/self-hosting/).
+
+## Pricing
+
+Flapjack Cloud has a free tier: 3 indexes, 100,000 records, 250 MB of hot storage and 50,000 searches per month. The published rate for hot storage is $0.05/MB-month, and paid plans have a $15/month minimum. Paid plans are coming soon and cannot be activated yet. See [Flapjack Cloud](/guides/flapjack-cloud/) for details.
+
+*Last verified: 2026-12-02 against Flapjack Cloud (engine v1.0.23).*

@@ -1,96 +1,118 @@
 ---
 title: Compatibility and limits
-description: "Checked hosted capabilities, refused operations, request limits and region."
-lastUpdated: 2026-12-02
+description: "What Flapjack Cloud supports from the Algolia Search API, what is not supported yet, and the plan, request and region limits."
 ---
 
-**Checked: 2026-12-02.** Hosted production: API `944db40`, engine `v1.0.23`.
+This page covers Flapjack Cloud. It lists the Algolia Search API routes the service supports, the client methods tested against it, the features that are not supported yet, and the limits that apply to your account and requests.
 
-**Scope: Flapjack Cloud.** Self-hosted engine APIs have a different exposure boundary; the engine's complete OpenAPI is not a specification for the hosted search host.
+## Connection
 
-## Connection and checked behavior
+Use the official Algolia clients with your application ID, your API key and the host `search.flapjack.foo` over HTTPS. [Migrate from Algolia](/migrate-from-algolia/) has a working JavaScript sample.
 
-Use the official Algolia clients with your account's application ID and API key and HTTPS host `search.flapjack.foo`. The [Algolia guide](/migrate-from-algolia/) contains the JavaScript 5.64.0 sample executed against production on the date above.
+## Tested client methods
 
-Read-only checks through that front door verified an empty-query search on an existing 50-record demo index, settings reads, facet counts, synonym search and rule search. Write support below is checked against the cell classifier and source; this documentation task did not mutate a production index.
+These methods of the official JavaScript client (`algoliasearch`) are tested end to end against Flapjack Cloud:
 
-## Accepted-route inventory
+| Task | Client method |
+| --- | --- |
+| Add or update records | `saveObjects` |
+| Replace all records in an index | `replaceAllObjects` |
+| Wait for a write to finish | `waitForTask` |
+| Search an index | `searchSingleIndex` |
+| Search facet values | `searchForFacetValues` |
+| Read every record | `browseObjects` |
+| Change index settings | `setSettings` |
+| Save synonyms | `saveSynonyms` |
+| Save rules | `saveRules` |
+| List indexes | `listIndices` |
 
-The source-checked classifier admits the following method and path families. `{indexName}` is an account-owned logical name, not a physical engine identifier. A matched route still undergoes credential, ACL, index-ownership, body and engine validation; admission is not a promise that every parameter or setting is implemented.
+Version 4 of the JavaScript client is tested for search and for `saveObjects`. InstantSearch.js is tested in a browser with the lite client; see [InstantSearch.js](/guides/instantsearch/).
 
-| Method | Path | Use |
+Search results for typo tolerance, prefix matching, filters, facet counts, highlighting, searchable attributes and custom ranking are tested against results recorded from Algolia. [Search](/api/search/#matching-behavior) describes the tested behavior.
+
+## Supported routes
+
+Requests and responses on these routes follow the [Algolia Search API](https://www.algolia.com/doc/rest-api/search). `{indexName}` is the index name you chose.
+
+| Use | Method | Path |
 | --- | --- | --- |
-| GET | `/1/indexes` | List account indexes |
-| POST | `/1/indexes/*/queries` | Multi-index search |
-| POST | `/1/indexes/{indexName}/query` | Search |
-| POST | `/1/indexes/{indexName}/browse` | Browse |
-| POST | `/1/indexes/{indexName}/objects` | Single-index object retrieval |
-| GET, PUT, DELETE | `/1/indexes/{indexName}/{objectID}` | Individual object operations |
-| POST, PUT | `/1/indexes/{indexName}/{objectID}/partial` | Partial object update |
-| POST | `/1/indexes/{indexName}` | Object write with generated ID |
-| DELETE | `/1/indexes/{indexName}` | Delete index |
-| POST | `/1/indexes/{indexName}/batch` | Single-index batch |
-| GET, PUT, POST | `/1/indexes/{indexName}/settings` | Index settings |
-| GET | `/1/indexes/{indexName}/task/{taskID}` | Task state |
-| POST | `/1/indexes/{indexName}/clear` | Clear records |
-| POST | `/1/indexes/{indexName}/deleteByQuery` | Filtered deletion |
-| POST | `/1/indexes/{indexName}/operation` | Index operation; payload restrictions still apply |
-| POST | `/1/indexes/{indexName}/facets/{facetName}/query` | Facet values |
-| POST | `/1/indexes/{indexName}/facets/{facetName}/searchForFacetValues` | Facet-value alias |
-| GET, PUT, DELETE | `/1/indexes/{indexName}/synonyms/{objectID}` | Synonym item |
-| POST | `/1/indexes/{indexName}/synonyms/search` | Search synonyms |
-| POST | `/1/indexes/{indexName}/synonyms/batch` | Synonym batch |
-| POST | `/1/indexes/{indexName}/synonyms/clear` | Clear synonyms |
-| GET, PUT, DELETE | `/1/indexes/{indexName}/rules/{objectID}` | Rule item |
-| POST | `/1/indexes/{indexName}/rules/search` | Search rules |
-| POST | `/1/indexes/{indexName}/rules/batch` | Rule batch |
-| POST | `/1/indexes/{indexName}/rules/clear` | Clear rules |
+| List your indexes | GET | `/1/indexes` |
+| Search several indexes in one request | POST | `/1/indexes/*/queries` |
+| Search | POST | `/1/indexes/{indexName}/query` |
+| Browse | POST | `/1/indexes/{indexName}/browse` |
+| Retrieve records from one index | POST | `/1/indexes/{indexName}/objects` |
+| Read, write or delete one record | GET, PUT, DELETE | `/1/indexes/{indexName}/{objectID}` |
+| Partially update a record | POST, PUT | `/1/indexes/{indexName}/{objectID}/partial` |
+| Add a record with a generated ID | POST | `/1/indexes/{indexName}` |
+| Delete an index | DELETE | `/1/indexes/{indexName}` |
+| Batch write to one index | POST | `/1/indexes/{indexName}/batch` |
+| Read or change settings | GET, PUT, POST | `/1/indexes/{indexName}/settings` |
+| Check a task | GET | `/1/indexes/{indexName}/task/{taskID}` |
+| Clear records | POST | `/1/indexes/{indexName}/clear` |
+| Delete records that match a filter | POST | `/1/indexes/{indexName}/deleteByQuery` |
+| Copy or move an index; tested through `replaceAllObjects` | POST | `/1/indexes/{indexName}/operation` |
+| Search facet values | POST | `/1/indexes/{indexName}/facets/{facetName}/query` |
+| Search facet values (alias) | POST | `/1/indexes/{indexName}/facets/{facetName}/searchForFacetValues` |
+| Read, write or delete one synonym | GET, PUT, DELETE | `/1/indexes/{indexName}/synonyms/{objectID}` |
+| Search synonyms | POST | `/1/indexes/{indexName}/synonyms/search` |
+| Save synonyms | POST | `/1/indexes/{indexName}/synonyms/batch` |
+| Clear synonyms | POST | `/1/indexes/{indexName}/synonyms/clear` |
+| Read, write or delete one rule | GET, PUT, DELETE | `/1/indexes/{indexName}/rules/{objectID}` |
+| Search rules | POST | `/1/indexes/{indexName}/rules/search` |
+| Save rules | POST | `/1/indexes/{indexName}/rules/batch` |
+| Clear rules | POST | `/1/indexes/{indexName}/rules/clear` |
 
-The cell admits OPTIONS preflight only for paths with an accepted operation. Encoded path separators and malformed credentials are refused. Arbitrary direct-engine routes are not made available by using the engine's OpenAPI document.
+CORS preflight (`OPTIONS`) requests are answered on every supported route, so browsers can call the search host directly.
 
-## Refused today
+## Not supported yet
 
-The hosted migrant lane's committed `expected-fail.json` declares these four unaccepted cases:
-
-| Lane case | Hosted boundary |
+| Feature | Behavior today |
 | --- | --- |
-| `11.addApiKey` | `/1/keys` is not accepted; manage account keys in the console |
-| `11.securedSearch` | Secured search keys are not an accepted substitute for Cloud credentials |
-| `11.getObjects` | Cross-index object retrieval is not accepted; single-index `/objects` is a separate route |
-| `11.multipleBatch` | Cross-index batch writes are not accepted; use an account-owned single-index batch |
+| API key management through the API (`/1/keys`, for example `addApiKey`) | Rejected. Create and manage keys in the console. |
+| Secured API keys (`generateSecuredApiKey`) | A request signed with a secured key returns `403` with `Invalid Application-Id or API-Key`. |
+| Cross-index `getObjects` | Rejected. Read records from one index at a time. |
+| Cross-index `multipleBatch` | Rejected. Send one batch per index. |
+| Replicas, including sorted replicas | A settings update that contains `replicas` returns `400` with `not supported yet: replicas` and creates no task. |
+| Analytics and Insights events | Not available. |
+| A/B testing, personalization and recommendations | Not available. |
+| Dictionaries | Not available. |
 
-The classifier also excludes analytics, insights events, A/B testing, personalization, recommendations, dictionaries and direct engine administration route families. A capability present on the engine's direct API does not establish hosted availability.
+Key management, cross-index `getObjects`, `multipleBatch` and replicas fail with an error message that contains `not supported yet:`.
 
-Settings containing `replicas` currently return **400**, **`not supported yet: replicas`**, with no task. Sorted replicas are not available. Hosted HA and nearest-region routing are not available in this checked version. No future delivery date is promised here.
+Sorted replicas are not available, so sorting by a replica index (for example with the InstantSearch `sortBy` widget) is not available either. High availability and nearest-region routing are not available.
 
-## Plan and request limits
+## Plan limits
 
-The live public pricing page advertises:
+The free tier includes:
 
-| Free-tier allowance | Limit |
+| Free tier | Limit |
 | --- | --- |
-| Indexes per account | 3 indices |
+| Indexes per account | 3 |
 | Records | 100,000 |
 | Hot storage | 250 MB |
 | Searches | 50,000 per month |
 
-The public page labels storage in MB; the control-plane free storage calculation uses 1,048,576 bytes per configured MB. The published hot-storage rate is $0.05/MB-month, and the paid-plan minimum is $15/month. Paid activation is unavailable: **Paid plans coming soon**. No additional paid-plan allowance is promised by this page.
+Storage is measured in MB of 1,048,576 bytes. The published rate for hot storage is $0.05/MB-month, and paid plans have a $15/month minimum. Paid plans are coming soon and cannot be activated yet.
 
-| Request boundary | Limit |
+`replaceAllObjects` builds the new contents in a temporary index, and that index counts toward your index limit. With all 3 free-tier indexes in use, it fails with `409` and `index_limit_reached`. Keep one index slot free if you rely on it.
+
+## Request limits
+
+| Request | Limit |
 | --- | --- |
-| Cell search/read body | 1,048,576 bytes (1 MiB) |
-| Cell mutation body | 10,485,760 bytes (10 MiB) |
-| Multi-index search | 50 requests in one body |
-| Engine serialized record, default | 100,000 bytes |
+| Search or read request body | 1,048,576 bytes (1 MiB) |
+| Write request body | 10,485,760 bytes (10 MiB) |
+| Queries in one multi-index search | 50 |
+| One record, serialized | 100,000 bytes |
 
-A valid batch body can contain an invalid or oversized record. Await task completion for an accepted write, and inspect the error response for a refused write. Neither route admission nor an HTTP request-size allowance increases the account's quota.
+The record limit applies to each record separately: a batch that fits the request limit can still contain a record that is too large.
 
 ## Region
 
-The live customer catalog contains only **us-east-1 — US East (N. Virginia)**, which is also the default region. Its managed-recovery flag is false. This is the hosted catalog, not a list of locations where someone could self-host an engine.
+Flapjack Cloud runs in one region: **us-east-1**, US East (N. Virginia).
 
-## Verification sources
+## Self-hosted engine
 
-Checked against the served API and console identity and pricing page on 2026-12-02, the live authenticated region catalog, and read-only requests using the official JavaScript client. Source checks used `fjcloud_dev` origin/main `a322c229` (`internal/algoliadataplane/request.go`, `body.go`, `web/tests/fixtures/algolia_migrant/expected-fail.json`, `web/src/lib/pricing.ts`) and the released v1.0.23 source's 100,000-byte default record limit. The relevant cell classifier/body files are unchanged from deployed `944db40`.
+The self-hosted engine exposes more routes than Flapjack Cloud. Its OpenAPI document describes the engine, not the hosted service; for Flapjack Cloud, use the list of supported routes above.
 
-A hosted OpenAPI projection is not published in this update. The full engine specification includes 146 operations, wildcard-path differences and engine-only schemas; a route-only filter would overstate hosted support. This accepted-route inventory is the explicit boundary until a classifier-checked hosted projection is available.
+*Last verified: 2026-12-02 against Flapjack Cloud (engine v1.0.23).*

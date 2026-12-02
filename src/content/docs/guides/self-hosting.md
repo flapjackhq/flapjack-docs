@@ -1,28 +1,35 @@
 ---
 title: Self-Hosting
-description: "Local engine installation is separate from the hosted service."
-lastUpdated: 2026-12-02
+description: "Install and run the Flapjack engine on your own machine."
 ---
 
-**Checked: 2026-12-02.** Hosted production: API `944db40`, engine `v1.0.23`.
+This page is about running the Flapjack engine yourself. A self-hosted engine is separate from Flapjack Cloud: it has its own address and its own credentials, and Flapjack Cloud application IDs and API keys do not work with it. For the hosted service, see [Flapjack Cloud](/guides/flapjack-cloud/).
 
-**Scope: self-hosted engine.**
+The engine's source is available under the Elastic License 2.0 at [github.com/flapjackhq/flapjack](https://github.com/flapjackhq/flapjack).
 
-These instructions are for a local engine you operate, not Flapjack Cloud.
+## Install
 
-## Install a pinned engine
-
-The [public release](https://github.com/flapjackhq/flapjack/releases/tag/v1.0.23) contains the v1.0.23 engine. The repository's `engine/install.sh` accepts a version argument and uses `flapjackhq/flapjack` as its default release repository:
+The install script takes a version. This installs [v1.0.23](https://github.com/flapjackhq/flapjack/releases/tag/v1.0.23) and starts the engine:
 
 ```sh
 curl -fsSL https://install.flapjack.foo | sh -s -- v1.0.23
 flapjack --data-dir ./data --bind-addr 127.0.0.1:7700
 ```
 
-The CLI's native default bind address is `127.0.0.1:7700`; its default data directory is `./data`. Keep generated administrator credentials private. Cloud application IDs and keys do not authenticate this separate installation.
+The two flags show the defaults: the engine listens on `127.0.0.1:7700` and stores its data in `./data`.
+
+The engine generates administrator credentials. Keep them private.
 
 ## Docker
 
-The source tree includes `engine/Dockerfile`. Build it from the repository root if you need a container build. This page makes no claim about an unverified prebuilt container tag.
+The repository includes a Dockerfile at `engine/Dockerfile`. Build the image from the repository root:
 
-Self-hosted operators own networking, TLS, persistence and upgrades. The hosted connection instructions use HTTPS at `search.flapjack.foo` instead; see [Flapjack Cloud](/guides/flapjack-cloud/).
+```sh
+docker build -f engine/Dockerfile -t flapjack .
+```
+
+## Operating the engine
+
+When you self-host, you are responsible for networking, TLS, persistence and upgrades.
+
+*Last verified: 2026-12-02 against Flapjack engine v1.0.23.*
