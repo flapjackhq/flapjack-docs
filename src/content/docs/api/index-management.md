@@ -1,95 +1,38 @@
 ---
 title: Index Management API
-description: Endpoints for listing, deleting, and clearing indices.
+description: "Create, list, copy and delete indexes on Flapjack Cloud, and where API keys are managed."
 ---
 
-## List indices
+Index routes follow the Algolia Search API. The examples use the client from [Getting Started](/getting-started/).
 
-Get a list of all indices with their sizes and record counts.
+## Create an index
 
-```
-GET /1/indexes
-```
+There is no create call. An index is created the first time you write to it, for example with [`saveObjects`](/api/indexing/#add-or-update-records).
 
-### Response
+The free tier allows 3 indexes per account. See [Plan limits](/compatibility-and-limits/#plan-limits).
 
-```json
-{
-  "items": [
-    {
-      "name": "movies",
-      "entries": 1500,
-      "dataSize": 2048000,
-      "updatedAt": "2026-01-15T10:00:00Z"
-    },
-    {
-      "name": "actors",
-      "entries": 500,
-      "dataSize": 512000,
-      "updatedAt": "2026-01-14T08:30:00Z"
-    }
-  ]
-}
+## List indexes
+
+```js
+const result = await client.listIndices({ page: 0, hitsPerPage: 100 });
+
+console.log(result.items.map((item) => item.name));
 ```
 
-### Example
+`GET /1/indexes` returns the indexes in your account under the names you gave them.
 
-```bash
-curl 'http://localhost:7700/1/indexes' \
-  -H 'X-Algolia-Application-Id: flapjack' \
-  -H 'X-Algolia-API-Key: YOUR_ADMIN_KEY'
-```
+## Delete an index
 
-## Delete index
+Use `DELETE /1/indexes/{indexName}`, or delete the index in the console: open **Indexes**, select the index, choose **Delete this index**, type the index name and confirm with **Permanently Delete**.
 
-Permanently delete an index and all its records.
+## Clear, copy and move
 
-```
-DELETE /1/indexes/{indexName}
-```
+`POST /1/indexes/{indexName}/clear` clears the records of an index.
 
-### Response
+`POST /1/indexes/{indexName}/operation` copies or moves an index. It is tested through [`replaceAllObjects`](/api/indexing/#replace-all-records), which copies the settings, rules and synonyms of an index to a temporary index, fills it, and moves it over the original.
 
-```json
-{
-  "taskID": 12345,
-  "deletedAt": "2026-01-15T10:00:00Z"
-}
-```
+## API keys
 
-### Example
+Create and manage API keys in the console under **API Keys**. Key management through the API (`/1/keys`) is not supported yet; see [Not supported yet](/compatibility-and-limits/#not-supported-yet).
 
-```bash
-curl -X DELETE 'http://localhost:7700/1/indexes/movies' \
-  -H 'X-Algolia-Application-Id: flapjack' \
-  -H 'X-Algolia-API-Key: YOUR_ADMIN_KEY'
-```
-
-:::caution
-This permanently deletes the index and all its records. This action cannot be undone.
-:::
-
-## Clear objects
-
-Remove all records from an index while keeping the index configuration (settings) intact.
-
-```
-POST /1/indexes/{indexName}/clear
-```
-
-### Response
-
-```json
-{
-  "taskID": 12345,
-  "updatedAt": "2026-01-15T10:00:00Z"
-}
-```
-
-### Example
-
-```bash
-curl -X POST 'http://localhost:7700/1/indexes/movies/clear' \
-  -H 'X-Algolia-Application-Id: flapjack' \
-  -H 'X-Algolia-API-Key: YOUR_ADMIN_KEY'
-```
+*Last verified: 2026-12-02 against Flapjack Cloud (engine v1.0.23).*

@@ -1,130 +1,45 @@
 ---
 title: Settings API
-description: Endpoints for configuring index settings like searchable attributes, ranking, and faceting.
+description: "Read and change index settings on Flapjack Cloud: searchable attributes, facets and custom ranking."
 ---
 
-## Get settings
+Settings requests follow the Algolia Search API. The examples use the client from [Getting Started](/getting-started/).
 
-Retrieve the current settings for an index.
+## Read settings
 
-```
-GET /1/indexes/{indexName}/settings
-```
-
-### Response
-
-```json
-{
-  "searchableAttributes": ["title", "description"],
-  "attributesForFaceting": ["genre", "year"],
-  "ranking": [
-    "typo",
-    "geo",
-    "words",
-    "filters",
-    "proximity",
-    "attribute",
-    "exact",
-    "custom"
-  ],
-  "customRanking": ["desc(popularity)"],
-  "hitsPerPage": 20,
-  "highlightPreTag": "<em>",
-  "highlightPostTag": "</em>"
-}
+```js
+const settings = await client.getSettings({ indexName: 'products' });
 ```
 
-### Example
+Over HTTP: `GET /1/indexes/{indexName}/settings`.
 
-```bash
-curl 'http://localhost:7700/1/indexes/movies/settings' \
-  -H 'X-Algolia-Application-Id: flapjack' \
-  -H 'X-Algolia-API-Key: YOUR_ADMIN_KEY'
+## Change settings
+
+```js
+const { taskID } = await client.setSettings({
+  indexName: 'products',
+  indexSettings: {
+    searchableAttributes: ['name', 'brand', 'category', 'description'],
+    attributesForFaceting: ['searchable(brand)', 'searchable(category)'],
+    customRanking: ['desc(popularity)'],
+  },
+});
+
+await client.waitForTask({ indexName: 'products', taskID });
 ```
 
-## Update settings
+A settings change is a task, like any other write. Wait for it before you search. Over HTTP: `PUT /1/indexes/{indexName}/settings`; the `POST` form is accepted too.
 
-Change the settings for an index. Settings not specified in the request remain unchanged.
+## Supported settings
 
-```
-PUT /1/indexes/{indexName}/settings
-```
+| Setting | Effect |
+| --- | --- |
+| `searchableAttributes` | Queries match only the listed attributes. |
+| `attributesForFaceting` | Makes attributes available for `facets` and `filters`. Wrap an attribute in `searchable(...)` to search its values with `searchForFacetValues`. |
+| `customRanking` | Orders equally relevant matches by a numeric attribute, with `asc(...)` or `desc(...)`. Remaining ties fall through to the next ranking criterion. |
 
-### Request body
+`replicas` is not supported yet. See [Not supported yet](/compatibility-and-limits/#not-supported-yet).
 
-```json
-{
-  "searchableAttributes": ["title", "description", "tags"],
-  "attributesForFaceting": ["genre", "year", "rating"],
-  "customRanking": ["desc(popularity)", "asc(title)"],
-  "hitsPerPage": 10
-}
-```
+Rules and synonyms have their own routes: see [Rules and Synonyms](/api/rules-and-synonyms/).
 
-### Available settings
-
-#### Search
-
-| Setting | Type | Description |
-|---------|------|-------------|
-| `searchableAttributes` | string[] | Attributes used for text search, in order of priority |
-| `attributesToRetrieve` | string[] | Default attributes to include in search results |
-| `unretrievableAttributes` | string[] | Attributes that can be used for search but won't be returned |
-
-#### Faceting
-
-| Setting | Type | Description |
-|---------|------|-------------|
-| `attributesForFaceting` | string[] | Attributes available for faceted search |
-| `maxFacetHits` | integer | Max number of facet values returned per facet |
-| `sortFacetValuesBy` | string | `"count"` or `"alpha"` |
-
-#### Ranking
-
-| Setting | Type | Description |
-|---------|------|-------------|
-| `ranking` | string[] | Ordered list of ranking criteria |
-| `customRanking` | string[] | Custom attributes for ranking (e.g., `"desc(popularity)"`) |
-
-#### Highlighting
-
-| Setting | Type | Description |
-|---------|------|-------------|
-| `attributesToHighlight` | string[] | Attributes to highlight by default |
-| `attributesToSnippet` | string[] | Attributes to snippet (e.g., `"description:50"`) |
-| `highlightPreTag` | string | Opening tag for highlights (default: `"<em>"`) |
-| `highlightPostTag` | string | Closing tag for highlights (default: `"</em>"`) |
-
-#### Pagination
-
-| Setting | Type | Description |
-|---------|------|-------------|
-| `hitsPerPage` | integer | Default results per page (default: 20, max: 1000) |
-| `paginationLimitedTo` | integer | Maximum number of retrievable hits (default: 1000) |
-
-### Response
-
-```json
-{
-  "taskID": 12345,
-  "updatedAt": "2026-01-15T10:00:00Z"
-}
-```
-
-### Example
-
-```bash
-curl -X PUT 'http://localhost:7700/1/indexes/movies/settings' \
-  -H 'X-Algolia-Application-Id: flapjack' \
-  -H 'X-Algolia-API-Key: YOUR_ADMIN_KEY' \
-  -H 'Content-Type: application/json' \
-  -d '{
-    "searchableAttributes": ["title", "description"],
-    "attributesForFaceting": ["genre", "year"],
-    "customRanking": ["desc(popularity)"]
-  }'
-```
-
-:::tip
-Set `searchableAttributes` to control which fields are searched and in what priority order. The first attribute in the list has the highest priority.
-:::
+*Last verified: 2026-12-02 against Flapjack Cloud (engine v1.0.23).*

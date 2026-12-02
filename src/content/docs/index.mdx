@@ -1,24 +1,38 @@
 ---
 title: Flapjack Documentation
-description: Open-source search engine. Drop-in Algolia replacement.
+description: A search engine with an Algolia-compatible API. Use Flapjack Cloud, the hosted service, or run the engine yourself.
+template: splash
+hero:
+  title: Flapjack Documentation
+  tagline: A search engine with an Algolia-compatible API. Use it hosted on Flapjack Cloud, or run the engine yourself.
+  actions:
+    - text: Get started
+      link: /getting-started/
+      icon: right-arrow
+    - text: Compatibility and limits
+      link: /compatibility-and-limits/
+      variant: minimal
 ---
 
-import { LinkCard, CardGrid } from '@astrojs/starlight/components';
-
-Flapjack is an open-source search engine with an Algolia-compatible API. Self-host in 60 seconds or use Flapjack Cloud.
-
-## Quick start
+import { CardGrid, LinkCard } from '@astrojs/starlight/components';
 
 <CardGrid>
-	<LinkCard title="Getting Started" description="Install and run Flapjack in under a minute." href="/getting-started/" />
-	<LinkCard title="Migrate from Algolia" description="Switch from Algolia with minimal code changes." href="/migrate-from-algolia/" />
-	<LinkCard title="API Reference" description="REST API endpoints for search, indexing, and settings." href="/api/overview/" />
-	<LinkCard title="Client Libraries" description="JavaScript, Python, Ruby, Go, PHP, and more." href="/clients/javascript/" />
+  <LinkCard title="Getting Started" description="Connect to Flapjack Cloud, index records and run a search." href="/getting-started/" />
+  <LinkCard title="Migrate from Algolia" description="Keep the official Algolia client. Change the application ID, API key and hosts." href="/migrate-from-algolia/" />
+  <LinkCard title="API Reference" description="Supported routes for search, indexing, settings, rules and synonyms." href="/api/overview/" />
+  <LinkCard title="Client Libraries" description="Use the official Algolia JavaScript and Python clients, or call the API with cURL." href="/clients/javascript/" />
 </CardGrid>
 
 ## What is Flapjack?
 
-- **Algolia-compatible API** — same REST paths, same auth headers, same response format. Point your existing Algolia client at Flapjack and it works.
-- **Self-host anywhere** — single binary, zero dependencies. `docker run` or download and run.
-- **Built on Rust + Tantivy** — fast full-text search with sub-millisecond query times.
-- **Flapjack Cloud** — don't want to manage servers? Flapjack Cloud runs Flapjack for you with zero ops. Free up to 3 indices, 100,000 records, 250 MB storage, and 50,000 searches/month — no credit card required. Beyond the free tier, storage is metered at $0.05/MB/month.
+Flapjack is a search engine with an Algolia-compatible API. Its source is available under the Elastic License 2.0.
+
+**Flapjack Cloud** is the hosted service. Create an account at [cloud.flapjack.foo](https://cloud.flapjack.foo) and send search and indexing requests to `search.flapjack.foo` with the official Algolia clients. To move an application from Algolia, change three values: the application ID, the API key and the hosts. The [migration guide](/migrate-from-algolia/) shows the change, and the [compatibility page](/compatibility-and-limits/) lists what is supported.
+
+**The self-hosted engine** runs on your own machine. It has its own address and credentials, separate from Flapjack Cloud. See [Self-Hosting](/guides/self-hosting/).
+
+## Pricing
+
+Flapjack Cloud has a free tier: 3 indexes, 100,000 records, 250 MB of hot storage and 50,000 searches per month. The published rate for hot storage is $0.05/MB-month, and paid plans have a $15/month minimum. Paid plans are coming soon and cannot be activated yet. See [Flapjack Cloud](/guides/flapjack-cloud/) for details.
+
+*Last verified: 2026-12-02 against Flapjack Cloud (engine v1.0.23).*

@@ -1,93 +1,74 @@
 ---
 title: Getting Started
-description: Get Flapjack running and index your first documents in under a minute.
+description: "Connect to Flapjack Cloud with the official Algolia client, index records and run a search."
 ---
 
-Flapjack is an open-source search engine with an Algolia-compatible API. This guide gets you from zero to searching in under a minute.
+Flapjack Cloud implements the Algolia Search API, so you use the official Algolia client. This page takes you from a new account to a first search. To run the engine on your own machine instead, go to [Self-Hosting](/guides/self-hosting/).
 
-## Quick start with Docker
+## Connect to Flapjack Cloud
 
-```bash
-docker run -d -p 7700:7700 \
-  -e FLAPJACK_ADMIN_KEY=your-secret-key \
-  -v flapjack-data:/var/lib/flapjack \
-  ghcr.io/flapjackhq/flapjack
+1. Create an account at [cloud.flapjack.foo](https://cloud.flapjack.foo) and verify your email address.
+2. Copy the application ID and API key from the Connect card in the console.
+3. Install the official client:
+
+```sh
+npm install algoliasearch
 ```
 
-Or install the binary with the official installer, which detects your platform
-and downloads the matching release archive:
+Create the client with your credentials and the Flapjack Cloud host:
 
-```bash
-curl -fsSL https://install.flapjack.foo | sh
-FLAPJACK_ADMIN_KEY=your-secret-key flapjack --data-dir ./data --bind-addr 0.0.0.0:7700
+```js
+import { algoliasearch } from 'algoliasearch';
+
+const client = algoliasearch(process.env.FLAPJACK_APPLICATION_ID, process.env.FLAPJACK_API_KEY, {
+  hosts: [{ url: 'search.flapjack.foo', protocol: 'https', accept: 'readWrite' }],
+});
 ```
 
-To pin a specific version, pass it to the installer:
-`curl -fsSL https://install.flapjack.foo | sh -s -- v1.0.10`.
+The `hosts` option is the only difference from an Algolia setup. It sends every request to `https://search.flapjack.foo`.
 
-## Verify it's running
+## Index records
 
-```bash
-curl http://localhost:7700/health
+The first write to a new index name creates the index. There is nothing to set up in the console first.
+
+```js
+const responses = await client.saveObjects({
+  indexName: 'products',
+  objects: [
+    { objectID: 'p1', name: 'Trail Running Shoes', brand: 'Northpeak', category: 'Footwear', price: 129 },
+    { objectID: 'p2', name: 'Road Running Shoes', brand: 'Northpeak', category: 'Footwear', price: 99 },
+    { objectID: 'p3', name: 'Waterproof Hiking Jacket', brand: 'Alpenglow', category: 'Outerwear', price: 199 },
+  ],
+});
+
+for (const { taskID } of responses) {
+  await client.waitForTask({ indexName: 'products', taskID });
+}
 ```
 
-You should see a `200 OK` response.
-
-## Index some documents
-
-```bash
-curl -X POST 'http://localhost:7700/1/indexes/movies/batch' \
-  -H 'X-Algolia-Application-Id: flapjack' \
-  -H 'X-Algolia-API-Key: your-secret-key' \
-  -H 'Content-Type: application/json' \
-  -d '{
-    "requests": [
-      {"action": "addObject", "body": {"objectID": "1", "title": "The Matrix", "year": 1999, "genre": "sci-fi"}},
-      {"action": "addObject", "body": {"objectID": "2", "title": "Inception", "year": 2010, "genre": "sci-fi"}},
-      {"action": "addObject", "body": {"objectID": "3", "title": "The Godfather", "year": 1972, "genre": "crime"}}
-    ]
-  }'
-```
+Writes are asynchronous. Each one returns a `taskID`, and the records are searchable once that task completes.
 
 ## Search
 
-```bash
-curl -X POST 'http://localhost:7700/1/indexes/movies/query' \
-  -H 'X-Algolia-Application-Id: flapjack' \
-  -H 'X-Algolia-API-Key: your-secret-key' \
-  -H 'Content-Type: application/json' \
-  -d '{"query": "matrix"}'
-```
+```js
+const result = await client.searchSingleIndex({
+  indexName: 'products',
+  searchParams: { query: 'jacket' },
+});
 
-Response:
-
-```json
-{
-  "hits": [
-    {
-      "objectID": "1",
-      "title": "The Matrix",
-      "year": 1999,
-      "genre": "sci-fi",
-      "_highlightResult": {
-        "title": {
-          "value": "The <em>Matrix</em>",
-          "matchLevel": "full"
-        }
-      }
-    }
-  ],
-  "nbHits": 1,
-  "page": 0,
-  "hitsPerPage": 20,
-  "processingTimeMS": 0,
-  "query": "matrix"
-}
+console.log(result.nbHits, result.hits);
 ```
 
 ## Next steps
 
-- [Migrate from Algolia](/migrate-from-algolia/) — Switch from Algolia in under 5 minutes
-- [Use with InstantSearch.js](/guides/instantsearch/) — Build a search UI with Algolia's frontend library
-- [API Reference](/api/overview/) — Full documentation of all endpoints
-- [Flapjack Cloud](/guides/flapjack-cloud/) — Managed hosting, no ops required
+- [Settings](/api/settings/): choose searchable attributes, facets and custom ranking.
+- [Rules and synonyms](/api/rules-and-synonyms/): adjust how queries match.
+- [InstantSearch.js](/guides/instantsearch/): build a search UI in the browser.
+- [Migrate from Algolia](/migrate-from-algolia/): move an existing application.
+- [Compatibility and limits](/compatibility-and-limits/): supported routes, features that are not supported yet, and plan limits.
+
+## Self-hosted engine
+
+The engine can also run on your own machine. A self-hosted engine has its own address and administrator credentials; Flapjack Cloud application IDs and API keys do not work with it. See [Self-Hosting](/guides/self-hosting/).
+
+*Last verified: 2026-12-02 against Flapjack Cloud (engine v1.0.23).*

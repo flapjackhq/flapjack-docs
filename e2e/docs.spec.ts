@@ -1,4 +1,11 @@
+import { readFileSync } from 'node:fs'
 import { test, expect } from '@playwright/test'
+import { fetchDocResource } from './fixtures'
+
+// The same snapshot the committed-claims test reads; pages carry one
+// "Last verified" line built from it.
+const facts = JSON.parse(readFileSync(new URL('../tests/verified-facts.json', import.meta.url), 'utf8'))
+const LAST_VERIFIED = `Last verified: ${facts.checked_on} against Flapjack`
 
 test.describe('Docs site — Home', () => {
   test('home page loads with title', async ({ page }) => {
@@ -19,7 +26,7 @@ test.describe('Docs site — Home', () => {
     await page.goto('/')
     const main = page.locator('main')
     await expect(main).toContainText('Algolia-compatible API')
-    await expect(main).toContainText('Self-host anywhere')
+    await expect(main).toContainText('The self-hosted engine')
     // Pricing wording is asserted against the product SSOT in the
     // "Published claims" block below, not by a loose substring match here.
     // A previous revision asserted "$19/mo" — a plan tier that was removed
@@ -32,8 +39,9 @@ test.describe('Docs site — Getting Started', () => {
   test('getting started page loads with content', async ({ page }) => {
     await page.goto('/getting-started/')
     await expect(page.locator('h1')).toContainText('Getting Started')
-    // Page has a "Quick start with Docker" section
-    await expect(page.getByRole('heading', { name: /Docker/i })).toBeVisible()
+    // Hosted setup stays separate from the self-hosted instructions.
+    await expect(page.getByRole('heading', { name: /Connect to Flapjack Cloud/i })).toBeVisible()
+    await expect(page.getByRole('heading', { name: /Self-hosted engine/i })).toBeVisible()
   })
 
   test('sidebar navigation is present', async ({ page }) => {
@@ -59,39 +67,16 @@ test.describe('Docs site — Migrate from Algolia', () => {
     await expect(page.locator('pre code').first()).toBeVisible()
   })
 
-  test('migration page has Export from Algolia section', async ({ page }) => {
+  test('migration page states the actual connection changes without an invented export workflow', async ({ page }) => {
     await page.goto('/migrate-from-algolia/')
-    await expect(page.getByRole('heading', { name: /Export from Algolia/i })).toBeVisible()
     const content = page.locator('main')
-    await expect(content).toContainText('Algolia Dashboard')
-    await expect(content).toContainText('browseObjects')
+    for (const value of ['application ID', 'API key', 'hosts', 'search.flapjack.foo', 'searchSingleIndex', '5.64.0', '50-record', 'five hits']) await expect(content).toContainText(value)
+    await expect(content).not.toContainText('Single admin key')
+    await expect(content.getByRole('link', { name: 'Compatibility and limits', exact: true })).toHaveAttribute('href', '/compatibility-and-limits/')
+    // No links to migration guides that do not exist yet.
+    await expect(page.locator('a[href*="migrate-from-typesense"], a[href*="migrate-from-meilisearch"]')).toHaveCount(0)
   })
 
-  test('migration page has What\'s different section', async ({ page }) => {
-    await page.goto('/migrate-from-algolia/')
-    await expect(page.getByRole('heading', { name: /What.*different/i })).toBeVisible()
-    const content = page.locator('main')
-    await expect(content).toContainText('Application ID')
-    await expect(content).toContainText('Single admin key')
-    await expect(content).toContainText('Tantivy')
-  })
-
-  test('migration page has search parameters table', async ({ page }) => {
-    await page.goto('/migrate-from-algolia/')
-    await expect(page.getByRole('heading', { name: /Search parameters/i })).toBeVisible()
-    const content = page.locator('main')
-    await expect(content).toContainText('typoTolerance')
-    await expect(content).toContainText('facetFilters')
-    await expect(content).toContainText('hitsPerPage')
-  })
-
-  test('migration page has verification checklist', async ({ page }) => {
-    await page.goto('/migrate-from-algolia/')
-    const content = page.locator('main')
-    await expect(content).toContainText('Verification checklist')
-    await expect(content).toContainText('Record count matches')
-    await expect(content).toContainText('Highlighting works')
-  })
 })
 
 test.describe('Docs site — Guides', () => {
@@ -123,7 +108,7 @@ test.describe('Docs site — Guides', () => {
   test('troubleshooting guide covers common migration issues', async ({ page }) => {
     await page.goto('/guides/troubleshooting/')
     const content = page.locator('main')
-    await expect(content).toContainText('SSL')
+    await expect(content).toContainText('HTTPS')
     await expect(content).toContainText('InstantSearch')
     await expect(content).toContainText('Batch import')
     await expect(content).toContainText('Python')
@@ -157,6 +142,12 @@ test.describe('Docs site — API Reference', () => {
   test('settings API page loads', async ({ page }) => {
     await page.goto('/api/settings/')
     await expect(page.locator('h1')).toContainText('Settings API')
+  })
+
+  test('rules and synonyms API page loads with code examples', async ({ page }) => {
+    await page.goto('/api/rules-and-synonyms/')
+    await expect(page.locator('h1')).toContainText('Rules and Synonyms API')
+    await expect(page.locator('pre code').first()).toBeVisible()
   })
 })
 
@@ -205,9 +196,11 @@ test.describe('Docs site — Navigation', () => {
       '/api/indexing/',
       '/api/index-management/',
       '/api/settings/',
+      '/api/rules-and-synonyms/',
       '/clients/javascript/',
       '/clients/python/',
       '/clients/curl/',
+      '/compatibility-and-limits/',
     ]
 
     for (const path of pages) {
@@ -271,6 +264,12 @@ const RETIRED_CLAIMS = [
   'app.flapjack.foo', // dead signup host — DNS does not resolve
   '$19/mo', // removed plan tier; product is metered
   'dedicated EC2 instance', // placement is shared, not dedicated
+  '$5/month',
+  '$5 minimum',
+  'six regions',
+  'Single admin key',
+  'https://<your-ip>:7700',
+  'sub-millisecond',
   'Stripe Checkout', // checkout-session endpoint was deleted from the API
 ] as const
 
@@ -287,14 +286,16 @@ const ALL_DOC_PAGES = [
   '/api/indexing/',
   '/api/index-management/',
   '/api/settings/',
+  '/api/rules-and-synonyms/',
   '/clients/javascript/',
   '/clients/python/',
   '/clients/curl/',
+  '/compatibility-and-limits/',
 ] as const
 
 test.describe('Docs site — Agent and contributor affordances', () => {
   test('llms.txt indexes every documented page', async ({ request }) => {
-    const res = await request.get('/llms.txt')
+    const res = await fetchDocResource(request, '/llms.txt')
     expect(res.status()).toBe(200)
     expect(res.headers()['content-type']).toContain('text/plain')
 
@@ -307,6 +308,8 @@ test.describe('Docs site — Agent and contributor affordances', () => {
     }
     // Advertise the raw-markdown convention, which is the other half of the contract.
     expect(body).toContain('.md')
+    expect(body).toContain('/index.md')
+    expect(body).not.toContain('Open-source')
   })
 
   test('every page is available as raw markdown', async ({ request }) => {
@@ -314,7 +317,7 @@ test.describe('Docs site — Agent and contributor affordances', () => {
 
     for (const path of ALL_DOC_PAGES) {
       const mdPath = path === '/' ? '/index.md' : `${path.replace(/\/$/, '')}.md`
-      const res = await request.get(mdPath)
+      const res = await fetchDocResource(request, mdPath)
       if (res.status() !== 200) {
         missing.push(`${mdPath} returned ${res.status()}`)
         continue
@@ -407,5 +410,47 @@ test.describe('Docs site — Published claims', () => {
       'href',
       new RegExp(PRODUCT_CLAIMS.signupHost.replace(/\./g, '\\.'))
     )
+  })
+})
+
+test.describe('Docs site — Machine-readable current facts', () => {
+  test('full text and sitemap contain every corrected page', async ({ request }) => {
+    const full = await fetchDocResource(request, '/llms-full.txt')
+    expect(full.status()).toBe(200)
+    expect(full.headers()['content-type']).toContain('text/plain')
+    const fullBody = await full.text()
+    const sitemap = await fetchDocResource(request, '/sitemap.xml')
+    expect(sitemap.status()).toBe(200)
+    expect(sitemap.headers()['content-type']).toContain('xml')
+    const xml = await sitemap.text()
+    for (const path of ALL_DOC_PAGES) {
+      expect(xml).toContain(`<loc>https://docs.flapjack.foo${path}</loc>`)
+      const mdPath = path === '/' ? '/index.md' : `${path.replace(/\/$/, '')}.md`
+      const markdown = await fetchDocResource(request, mdPath)
+      const body = await markdown.text()
+      expect(body).toContain(LAST_VERIFIED)
+      expect(body).toContain(`v${facts.engine_version}`)
+      // Verification stays out of the reader's way: no audit banner, no revision hash.
+      expect(body).not.toContain('Checked:')
+      expect(body).not.toContain(facts.api_sha.slice(0, 7))
+      expect(fullBody).toContain(body.trim())
+    }
+  })
+
+  test('compatibility page distinguishes live limits, unsupported features and region', async ({ page }) => {
+    await page.goto('/compatibility-and-limits/')
+    const main = page.getByRole('main')
+    for (const value of ['v1.0.23', '100,000', '250 MB', '50,000', '1,048,576', '10,485,760', 'us-east-1', '/1/keys', 'generateSecuredApiKey', 'getObjects', 'multipleBatch', 'not supported yet: replicas', 'index_limit_reached']) await expect(main).toContainText(value)
+    await expect(main).toContainText('Sorted replicas are not available')
+    await expect(main).toContainText('High availability and nearest-region routing are not available')
+    await expect(main).toContainText('Paid plans are coming soon and cannot be activated yet')
+  })
+
+  test('llms.txt introduces the product and its verification date without internal revisions', async ({ request }) => {
+    const body = await (await fetchDocResource(request, '/llms.txt')).text()
+    expect(body).toContain('Algolia-compatible API')
+    expect(body).toContain(facts.host)
+    expect(body).toContain(`${LAST_VERIFIED} Cloud (engine v${facts.engine_version}), region ${facts.region}.`)
+    expect(body).not.toContain(facts.api_sha.slice(0, 7))
   })
 })

@@ -19,6 +19,7 @@ export default defineConfig({
 			sidebar: [
 				{ label: 'Getting Started', slug: 'getting-started' },
 				{ label: 'Migrate from Algolia', slug: 'migrate-from-algolia' },
+				{ label: 'Compatibility and limits', slug: 'compatibility-and-limits' },
 				{
 					label: 'Guides',
 					items: [
@@ -36,6 +37,7 @@ export default defineConfig({
 						{ label: 'Indexing', slug: 'api/indexing' },
 						{ label: 'Index Management', slug: 'api/index-management' },
 						{ label: 'Settings', slug: 'api/settings' },
+						{ label: 'Rules and Synonyms', slug: 'api/rules-and-synonyms' },
 					],
 				},
 				{

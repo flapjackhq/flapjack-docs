@@ -1,36 +1,34 @@
 import type { APIRoute } from 'astro'
 import { getCollection } from 'astro:content'
+import facts from '../../tests/verified-facts.json'
+import { byReadingOrder } from '../lib/reading-order'
 
-/**
- * Serves /llms.txt — a token-efficient index of every docs page for AI agents.
- *
- * Both comparable products ship this (Meilisearch at /docs/llms.txt, Typesense
- * at /docs/llms.txt), and agents increasingly look for it by convention before
- * crawling HTML.
- *
- * Hand-rolled rather than using `starlight-llms-txt`: that plugin requires
- * Starlight >=0.41 and Astro ^7, while this site is on Starlight 0.37 / Astro 5.
- * Upgrading two majors for an index file is a worse trade than ~30 lines we
- * control. If this site ever moves to Astro 7, reconsider adopting the plugin
- * and delete this file.
- *
- * Pairs with `[...slug].md.ts`, which serves each page's raw markdown.
- */
 export const GET: APIRoute = async () => {
   const docs = await getCollection('docs')
 
-  // Sort by route so the index is stable across builds — an unstable index
+  // A fixed order keeps the index stable across builds — an unstable index
   // produces noisy diffs and defeats caching for agents that fetch it often.
-  const entries = [...docs].sort((a, b) => a.id.localeCompare(b.id))
+  const entries = [...docs].sort(byReadingOrder)
 
   const lines: string[] = [
     '# Flapjack',
     '',
-    'Open-source search engine with an Algolia-compatible API, plus Flapjack Cloud,',
-    'the managed version. Self-host the same engine that runs the hosted service.',
+    '> Flapjack is a search engine with an Algolia-compatible API. Flapjack Cloud is',
+    '> the hosted service: keep the official Algolia client and change the application',
+    `> ID, the API key and the hosts (${facts.host}). The engine can also be self-hosted.`,
     '',
-    'Each page below is also available as raw markdown by appending `.md` to its',
-    'path — for example `/getting-started.md`.',
+    'Pages about Flapjack Cloud and pages about the self-hosted engine are separate.',
+    'Start with /getting-started/ to connect, /migrate-from-algolia/ to move an existing',
+    'application, and /compatibility-and-limits/ for supported routes, features that are',
+    'not supported yet, and limits.',
+    '',
+    `Last verified: ${facts.checked_on} against Flapjack Cloud (engine v${facts.engine_version}), region ${facts.region}.`,
+    'Full text: https://docs.flapjack.foo/llms-full.txt',
+    'Sitemap: https://docs.flapjack.foo/sitemap.xml',
+    '',
+    'The home page is available as raw markdown at `/index.md`.',
+    'For other pages, drop the trailing slash and append `.md`:',
+    'for example `/getting-started.md`.',
     '',
     '## Docs',
     ''

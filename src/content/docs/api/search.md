@@ -1,180 +1,107 @@
 ---
 title: Search API
-description: Search endpoints for querying single or multiple indices.
+description: "Search an index, filter and facet results, search facet values, and browse records on Flapjack Cloud."
 ---
+
+Search requests follow the Algolia Search API. Parameters and response fields are documented in Algolia's [search parameter reference](https://www.algolia.com/doc/api-reference/api-parameters); this page shows the operations tested against Flapjack Cloud. The examples use the client from [Getting Started](/getting-started/).
 
 ## Search an index
 
-Search for records in a single index.
+```js
+const result = await client.searchSingleIndex({
+  indexName: 'products',
+  searchParams: { query: 'jacket', hitsPerPage: 5 },
+});
 
+console.log(result.nbHits);
+for (const hit of result.hits) {
+  console.log(hit.objectID, hit._highlightResult.name.value);
+}
 ```
+
+The response contains the matching records in `hits` and the total number of matches in `nbHits`. Each hit carries `_highlightResult`, with matched words wrapped in `<em>` tags, for example `Waterproof Hiking <em>Jacket</em>`.
+
+The same request over HTTP:
+
+```http
 POST /1/indexes/{indexName}/query
+X-Algolia-Application-Id: YOUR_APPLICATION_ID
+X-Algolia-API-Key: YOUR_API_KEY
+Content-Type: application/json
+
+{"query":"","hitsPerPage":5}
 ```
 
-### Request body
+## Filter results
 
-```json
-{
-  "query": "search term",
-  "page": 0,
-  "hitsPerPage": 20,
-  "attributesToRetrieve": ["title", "year"],
-  "attributesToHighlight": ["title"],
-  "filters": "year > 2000",
-  "facets": ["genre"]
-}
+Filters use Algolia's filter syntax. Declare the attributes you filter on in [`attributesForFaceting`](/api/settings/).
+
+```js
+const result = await client.searchSingleIndex({
+  indexName: 'products',
+  searchParams: { query: '', filters: 'brand:Northpeak AND category:Footwear' },
+});
 ```
 
-| Parameter | Type | Default | Description |
-|-----------|------|---------|-------------|
-| `query` | string | `""` | Search query text |
-| `page` | integer | `0` | Page number (0-indexed) |
-| `hitsPerPage` | integer | `20` | Number of results per page (max 1000) |
-| `attributesToRetrieve` | string[] | `["*"]` | Attributes to include in results |
-| `attributesToHighlight` | string[] | `["*"]` | Attributes to highlight matching text |
-| `highlightPreTag` | string | `"<em>"` | HTML tag before highlighted text |
-| `highlightPostTag` | string | `"</em>"` | HTML tag after highlighted text |
-| `filters` | string | — | Filter expression (Algolia filter syntax) |
-| `facets` | string[] | — | Facets to compute counts for |
-| `facetFilters` | array | — | Facet-based filtering |
-| `numericFilters` | array | — | Numeric filtering |
+## Get facet counts
 
-### Response
+```js
+const result = await client.searchSingleIndex({
+  indexName: 'products',
+  searchParams: { query: '', facets: ['brand'] },
+});
 
-```json
-{
-  "hits": [
-    {
-      "objectID": "1",
-      "title": "The Matrix",
-      "year": 1999,
-      "_highlightResult": {
-        "title": {
-          "value": "The <em>Matrix</em>",
-          "matchLevel": "full",
-          "matchedWords": ["matrix"],
-          "fullyHighlighted": false
-        }
-      }
-    }
-  ],
-  "nbHits": 1,
-  "page": 0,
-  "hitsPerPage": 20,
-  "nbPages": 1,
-  "processingTimeMS": 0,
-  "query": "matrix",
-  "params": "query=matrix",
-  "facets": {
-    "genre": {
-      "sci-fi": 1
-    }
-  }
-}
+console.log(result.facets.brand);
+// for example: { Alpenglow: 2, Kanzlei: 2, Northpeak: 2, Snackwell: 2 }
 ```
 
-| Field | Type | Description |
-|-------|------|-------------|
-| `hits` | array | Array of matching records |
-| `hits[].objectID` | string | Unique record identifier |
-| `hits[]._highlightResult` | object | Highlighted attributes |
-| `nbHits` | integer | Total number of matching records |
-| `page` | integer | Current page number |
-| `hitsPerPage` | integer | Results per page |
-| `nbPages` | integer | Total number of pages |
-| `processingTimeMS` | integer | Server-side processing time in milliseconds |
-| `query` | string | The query that was searched |
-| `params` | string | URL-encoded search parameters |
-| `facets` | object | Facet counts (if `facets` was requested) |
+## Search facet values
 
-### Example
+To search within the values of a facet, declare the attribute as `searchable(...)` in `attributesForFaceting`, then call `searchForFacetValues`:
 
-```bash
-curl -X POST 'http://localhost:7700/1/indexes/movies/query' \
-  -H 'X-Algolia-Application-Id: flapjack' \
-  -H 'X-Algolia-API-Key: YOUR_ADMIN_KEY' \
-  -H 'Content-Type: application/json' \
-  -d '{
-    "query": "matrix",
-    "hitsPerPage": 5,
-    "attributesToHighlight": ["title"],
-    "facets": ["genre"]
-  }'
+```js
+const result = await client.searchForFacetValues({
+  indexName: 'products',
+  facetName: 'brand',
+  searchForFacetValuesRequest: { facetQuery: 'alp' },
+});
+
+console.log(result.facetHits.map((hit) => hit.value));
+// for example: [ 'Alpenglow' ]
 ```
 
-## Multi-index search
+## Search several indexes
 
-Search across multiple indices in a single request. This is the endpoint that InstantSearch.js uses internally.
+`POST /1/indexes/*/queries` runs several queries in one request. It is the route the official clients use for multi-query search, and the one InstantSearch sends. One request can carry up to 50 queries.
 
-```
-POST /1/indexes/*/queries
-```
+## Browse all records
 
-### Request body
+`browseObjects` reads every record in an index, page by page:
 
-```json
-{
-  "requests": [
-    {
-      "indexName": "movies",
-      "query": "matrix",
-      "hitsPerPage": 5
-    },
-    {
-      "indexName": "actors",
-      "query": "keanu"
-    }
-  ],
-  "strategy": "none"
-}
+```js
+const records = [];
+
+await client.browseObjects({
+  indexName: 'products',
+  aggregator: (response) => records.push(...response.hits),
+});
 ```
 
-| Parameter | Type | Description |
-|-----------|------|-------------|
-| `requests` | array | Array of search requests |
-| `requests[].indexName` | string | Index to search |
-| `requests[].query` | string | Search query |
-| `requests[].*` | — | All single-index search parameters are supported |
-| `strategy` | string | `"none"` (run all) or `"stopIfEnoughMatches"` (stop early) |
+## Matching behavior
 
-### Response
+Search behavior is tested against results recorded from Algolia with the same records and queries. The tested behavior:
 
-```json
-{
-  "results": [
-    {
-      "hits": [...],
-      "nbHits": 1,
-      "page": 0,
-      "hitsPerPage": 20,
-      "processingTimeMS": 0,
-      "query": "matrix",
-      "index": "movies"
-    },
-    {
-      "hits": [...],
-      "nbHits": 3,
-      "page": 0,
-      "hitsPerPage": 20,
-      "processingTimeMS": 0,
-      "query": "keanu",
-      "index": "actors"
-    }
-  ]
-}
-```
+- **Typo tolerance.** `jaket` finds "Waterproof Hiking Jacket".
+- **Prefix matching on the last word.** `bot` finds "Insulated Bottle", and `running sho` finds both running shoes. Earlier words are not prefix-matched: `run sho` finds nothing.
+- **All words must match.** `running jacket` finds nothing when no record contains both words.
+- **Case-insensitive matching.** `ALPENGLOW` finds records whose brand is "Alpenglow".
+- **Exact matches rank first.** `jacket` returns "Waterproof Hiking Jacket" ahead of "Jacked Protein Bar".
+- **Empty query.** `query: ''` matches every record and returns 20 hits per page unless you set `hitsPerPage`.
+- **Searchable attributes.** After you set `searchableAttributes`, a query matches only those attributes.
+- **Custom ranking.** With `customRanking: ['desc(popularity)']`, equally relevant matches are ordered by popularity.
 
-### Example
+## Limits
 
-```bash
-curl -X POST 'http://localhost:7700/1/indexes/*/queries' \
-  -H 'X-Algolia-Application-Id: flapjack' \
-  -H 'X-Algolia-API-Key: YOUR_ADMIN_KEY' \
-  -H 'Content-Type: application/json' \
-  -d '{
-    "requests": [
-      {"indexName": "movies", "query": "matrix"},
-      {"indexName": "actors", "query": "keanu"}
-    ]
-  }'
-```
+A search request body can be up to 1,048,576 bytes. See [Compatibility and limits](/compatibility-and-limits/) for all limits.
+
+*Last verified: 2026-12-02 against Flapjack Cloud (engine v1.0.23).*

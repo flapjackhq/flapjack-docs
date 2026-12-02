@@ -1,182 +1,100 @@
 ---
 title: Indexing API
-description: Endpoints for adding, updating, and deleting records in your indices.
+description: "Add, update and replace records on Flapjack Cloud, wait for tasks, and copy an index from Algolia."
 ---
 
-## Batch
+Write requests follow the Algolia Search API. Use an API key that can write, and keep it on your backend. The examples use the client from [Getting Started](/getting-started/).
 
-Perform multiple indexing operations in a single request. This is the most efficient way to index data.
+## Add or update records
 
+`saveObjects` writes a list of records. Saving an `objectID` that already exists updates that record; it does not create a duplicate. If the index does not exist yet, the first write creates it.
+
+```js
+const responses = await client.saveObjects({
+  indexName: 'products',
+  objects: [
+    { objectID: 'p1', name: 'Trail Running Shoes', brand: 'Northpeak', price: 129 },
+    { objectID: 'p4', name: 'Insulated Bottle', brand: 'Alpenglow', price: 29 },
+  ],
+});
+
+for (const { taskID } of responses) {
+  await client.waitForTask({ indexName: 'products', taskID });
+}
 ```
+
+The same write over HTTP is a batch request:
+
+```http
 POST /1/indexes/{indexName}/batch
+X-Algolia-Application-Id: YOUR_APPLICATION_ID
+X-Algolia-API-Key: YOUR_API_KEY
+Content-Type: application/json
+
+{"requests":[{"action":"addObject","body":{"objectID":"example","name":"Example"}}]}
 ```
 
-### Request body
+## Wait for a task
 
-```json
-{
-  "requests": [
-    {
-      "action": "addObject",
-      "body": {
-        "objectID": "1",
-        "title": "The Matrix",
-        "year": 1999
-      }
-    },
-    {
-      "action": "addObject",
-      "body": {
-        "objectID": "2",
-        "title": "Inception",
-        "year": 2010
-      }
-    }
-  ]
+Writes are asynchronous. Each write returns a `taskID`, and the change is visible to searches once that task completes. Wait with `waitForTask`, or poll the task route:
+
+```http
+GET /1/indexes/{indexName}/task/{taskID}
+```
+
+## Replace all records
+
+`replaceAllObjects` swaps the full contents of an index for a new list of records. Pass an empty list to empty the index.
+
+```js
+const result = await client.replaceAllObjects({ indexName: 'products', objects });
+
+await client.waitForTask({
+  indexName: 'products',
+  taskID: result.moveOperationResponse.taskID,
+});
+```
+
+The client builds the new contents in a temporary index and then moves it into place. The temporary index counts toward your index limit: on the free tier, with all 3 indexes in use, the call fails with `409` and `index_limit_reached`.
+
+## Copy records from Algolia
+
+This script reads every record from an Algolia index and writes it to the index of the same name on Flapjack Cloud:
+
+```js
+import { algoliasearch } from 'algoliasearch';
+
+const algolia = algoliasearch(process.env.ALGOLIA_APPLICATION_ID, process.env.ALGOLIA_API_KEY);
+
+const flapjack = algoliasearch(process.env.FLAPJACK_APPLICATION_ID, process.env.FLAPJACK_API_KEY, {
+  hosts: [{ url: 'search.flapjack.foo', protocol: 'https', accept: 'readWrite' }],
+});
+
+const indexName = 'products';
+const objects = [];
+
+await algolia.browseObjects({
+  indexName,
+  aggregator: (response) => objects.push(...response.hits),
+});
+
+const responses = await flapjack.saveObjects({ indexName, objects });
+
+for (const { taskID } of responses) {
+  await flapjack.waitForTask({ indexName, taskID });
 }
 ```
 
-### Actions
+Records only: set your [settings](/api/settings/) and your [rules and synonyms](/api/rules-and-synonyms/) separately.
 
-| Action | Description |
-|--------|-------------|
-| `addObject` | Add a record (or replace if `objectID` exists) |
-| `updateObject` | Fully replace an existing record |
-| `partialUpdateObject` | Update specific attributes of an existing record |
-| `deleteObject` | Delete a record by `objectID` |
-| `clear` | Remove all records from the index |
+## Other record routes
 
-### Response
+Flapjack Cloud also supports the single-record routes (read, write, partial update and delete), `clear`, and `deleteByQuery`. They are listed in [Supported routes](/compatibility-and-limits/#supported-routes).
 
-```json
-{
-  "taskID": 12345,
-  "objectIDs": ["1", "2"]
-}
-```
+Batches apply to one index at a time. The cross-index `multipleBatch` is not supported yet.
 
-### Example
+## Limits
 
-```bash
-curl -X POST 'http://localhost:7700/1/indexes/movies/batch' \
-  -H 'X-Algolia-Application-Id: flapjack' \
-  -H 'X-Algolia-API-Key: YOUR_ADMIN_KEY' \
-  -H 'Content-Type: application/json' \
-  -d '{
-    "requests": [
-      {"action": "addObject", "body": {"objectID": "1", "title": "The Matrix", "year": 1999}},
-      {"action": "addObject", "body": {"objectID": "2", "title": "Inception", "year": 2010}}
-    ]
-  }'
-```
+A write request body can be up to 10,485,760 bytes, and one serialized record up to 100,000 bytes. Plan limits on records and storage are in [Compatibility and limits](/compatibility-and-limits/#plan-limits).
 
-:::tip
-For large imports, send documents in batches of 1,000 records. This balances throughput and memory usage.
-:::
-
-## Add object
-
-Add a single record to an index. If you don't provide an `objectID`, one is generated automatically.
-
-```
-POST /1/indexes/{indexName}
-```
-
-### Request body
-
-```json
-{
-  "title": "The Matrix",
-  "year": 1999,
-  "genre": "sci-fi"
-}
-```
-
-### Response
-
-```json
-{
-  "taskID": 12345,
-  "objectID": "auto-generated-id"
-}
-```
-
-## Update object
-
-Fully replace an existing record.
-
-```
-PUT /1/indexes/{indexName}/{objectID}
-```
-
-### Request body
-
-```json
-{
-  "title": "The Matrix Reloaded",
-  "year": 2003,
-  "genre": "sci-fi"
-}
-```
-
-### Response
-
-```json
-{
-  "taskID": 12345,
-  "objectID": "1",
-  "updatedAt": "2026-01-15T10:00:00Z"
-}
-```
-
-## Get object
-
-Retrieve a single record by its `objectID`.
-
-```
-GET /1/indexes/{indexName}/{objectID}
-```
-
-### Response
-
-```json
-{
-  "objectID": "1",
-  "title": "The Matrix",
-  "year": 1999,
-  "genre": "sci-fi"
-}
-```
-
-### Example
-
-```bash
-curl 'http://localhost:7700/1/indexes/movies/1' \
-  -H 'X-Algolia-Application-Id: flapjack' \
-  -H 'X-Algolia-API-Key: YOUR_ADMIN_KEY'
-```
-
-## Delete object
-
-Delete a single record by its `objectID`.
-
-```
-DELETE /1/indexes/{indexName}/{objectID}
-```
-
-### Response
-
-```json
-{
-  "taskID": 12345,
-  "deletedAt": "2026-01-15T10:00:00Z"
-}
-```
-
-### Example
-
-```bash
-curl -X DELETE 'http://localhost:7700/1/indexes/movies/1' \
-  -H 'X-Algolia-Application-Id: flapjack' \
-  -H 'X-Algolia-API-Key: YOUR_ADMIN_KEY'
-```
+*Last verified: 2026-12-02 against Flapjack Cloud (engine v1.0.23).*

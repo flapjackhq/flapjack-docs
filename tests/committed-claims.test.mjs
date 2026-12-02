@@ -1,0 +1,117 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readdir, readFile } from 'node:fs/promises';
+
+const facts = JSON.parse(await readFile(new URL('./verified-facts.json', import.meta.url)));
+const DOCS = 'src/content/docs';
+
+// The one verification line each page ends with. Hosted pages name the hosted
+// service; the self-hosting page names the engine release it was checked against.
+const VERIFIED_CLOUD = `*Last verified: ${facts.checked_on} against Flapjack Cloud (engine v${facts.engine_version}).*`;
+const VERIFIED_ENGINE = `*Last verified: ${facts.checked_on} against Flapjack engine v${facts.engine_version}.*`;
+const SELF_HOSTED_PAGES = [`${DOCS}/guides/self-hosting.md`];
+
+async function pages(dir = DOCS) {
+ const result = [];
+ for (const entry of await readdir(dir, { withFileTypes: true })) {
+  const path = dir + '/' + entry.name;
+  if (entry.isDirectory()) result.push(...await pages(path));
+  else if (/\.mdx?$/.test(path)) result.push([path, await readFile(path, 'utf8')]);
+ }
+ return result;
+}
+
+// Markdown body without frontmatter or fenced code, for prose-only checks.
+const prose = (body) => body.replace(/^---\n[\s\S]*?\n---\n/, '').replace(/```[\s\S]*?```/g, '');
+
+test('every page ends with exactly one current last-verified line', async () => {
+ for (const [path, body] of await pages()) {
+  const expected = SELF_HOSTED_PAGES.includes(path) ? VERIFIED_ENGINE : VERIFIED_CLOUD;
+  assert.equal(body.trimEnd().split('\n').at(-1), expected, path);
+  assert.equal(body.split('Last verified:').length - 1, 1, path + ': one verification line only');
+ }
+});
+
+test('retired hosted claims cannot return in any page', async () => {
+ for (const [path, body] of await pages()) {
+  for (const claim of ['$5/month', '$5 minimum', 'six regions', 'Single admin key', 'always "flapjack"', 'https://<your-ip>:7700', 'flapjack-search/', 'app.flapjack.foo', 'sub-millisecond', 'migrate-from-typesense', 'migrate-from-meilisearch']) assert(!body.includes(claim), path + ': ' + claim);
+  // The engine is source-available under the Elastic License 2.0.
+  assert.doesNotMatch(body, /open[- ]source/i, path);
+ }
+});
+
+test('pages are written for customers: no audit narration, internal vocabulary or revision hashes', async () => {
+ const internal = [
+  /\bChecked:/, /\bScope:/, /\bcell\b/i, /\bclassifier\b/i, /\blanes?\b/i, /\bmigrant\b/i,
+  /control[- ]plane/i, /front[- ]door/i, /expected-fail/, /\b11\.[a-z]+[A-Z]/, /fjcloud/i,
+  /origin\/main/, /managed[-_ ]recovery/i, /source-checked/i, /documentation (check|task|update)/i,
+ ];
+ const hashes = [facts.api_sha, facts.source_main, facts.engine_source_main, facts.docs_base].map((sha) => sha.slice(0, 7));
+ for (const [path, body] of await pages()) {
+  for (const pattern of internal) assert.doesNotMatch(body, pattern, path);
+  for (const sha of hashes) assert(!body.includes(sha), path + ': ' + sha);
+ }
+});
+
+test('hosted limits and connection contract match the verified snapshot', async () => {
+ const body = await readFile(`${DOCS}/compatibility-and-limits.md`, 'utf8');
+ const pricing = facts.public_pricing;
+ for (const value of [
+  `v${facts.engine_version}`, facts.region, facts.host,
+  `| Indexes per account | ${pricing.indexes} |`,
+  `| Records | ${pricing.records.toLocaleString('en-US')} |`,
+  `| Hot storage | ${pricing.storage_mb} MB |`,
+  `| Searches | ${pricing.searches_monthly.toLocaleString('en-US')} per month |`,
+  `$${pricing.storage_rate_per_mb_month}/MB-month`,
+  `$${pricing.paid_minimum_cents / 100}/month minimum`,
+  'Paid plans are coming soon and cannot be activated yet',
+  '1,048,576', '10,485,760', '100,000 bytes',
+ ]) assert(body.includes(value), value);
+ const migration = await readFile(`${DOCS}/migrate-from-algolia.md`, 'utf8');
+ assert.match(migration, /algoliasearch\(process\.env\.FLAPJACK_APPLICATION_ID/);
+ assert(migration.includes(facts.host));
+ assert.match(migration, /searchSingleIndex/);
+ assert.equal((migration.match(/```js/g) ?? []).length, 1);
+ assert(migration.includes(facts.official_client.replace('algoliasearch ', '`algoliasearch` ')));
+ assert(migration.includes(`${facts.executed_sample.records}-record`));
+});
+
+test('every unsupported operation and tested method is named on the compatibility page', async () => {
+ const body = await readFile(`${DOCS}/compatibility-and-limits.md`, 'utf8');
+ const section = body.split('## Not supported yet')[1].split('\n## ')[0];
+ for (const [step, phrase] of Object.entries(facts.hosted_journey.not_supported)) assert(section.includes(phrase), `${step}: ${phrase}`);
+ for (const feature of ['Analytics', 'Insights events', 'A/B testing', 'personalization', 'recommendations', 'Dictionaries', 'High availability', 'nearest-region routing']) assert(section.includes(feature), feature);
+ for (const error of Object.values(facts.hosted_journey.errors)) {
+  const [status, ...message] = error.split(' ');
+  assert(body.includes('`' + status + '`') && body.includes('`' + message.join(' ') + '`'), error);
+ }
+ const tested = body.split('## Tested client methods')[1].split('\n## ')[0];
+ for (const method of Object.keys(facts.hosted_journey.tested_client_methods)) assert(tested.includes('`' + method + '`'), method);
+});
+
+test('examples call only client methods that are verified against the hosted service', async () => {
+ const allowed = new Set([
+  ...Object.keys(facts.hosted_journey.tested_client_methods),
+  ...Object.keys(facts.hosted_journey.other_documented_client_methods),
+ ]);
+ for (const [path, body] of await pages()) {
+  for (const block of body.match(/```js[\s\S]*?```/g) ?? []) {
+   for (const [, method] of block.matchAll(/\b(?:client|flapjack|algolia|searchClient)\.(\w+)\(/g)) assert(allowed.has(method), `${path}: ${method} is not a verified method`);
+  }
+ }
+});
+
+test('internal links resolve to a page and a heading that exist', async () => {
+ const all = await pages();
+ const slug = (heading) => heading.toLowerCase().replace(/[^a-z0-9 _-]/g, '').trim().replace(/ /g, '-');
+ const anchors = new Map(all.map(([path, body]) => {
+  const route = '/' + path.slice(DOCS.length + 1).replace(/\.mdx?$/, '').replace(/(^|\/)index$/, '');
+  return [route === '/' ? '/' : route + '/', new Set([...prose(body).matchAll(/^#{2,6} (.+)$/gm)].map(([, heading]) => slug(heading)))];
+ }));
+ for (const [path, body] of all) {
+  for (const [, target, anchor] of body.matchAll(/(?:\]\(|(?:href|link)[=:] ?"?)(\/[a-z0-9/-]*)(?:#([a-z0-9-]+))?/g)) {
+   assert(anchors.has(target), `${path}: ${target} is not a page`);
+   if (anchor) assert(anchors.get(target).has(anchor), `${path}: ${target}#${anchor} is not a heading`);
+  }
+ }
+});

@@ -1,130 +1,47 @@
 ---
 title: Flapjack Cloud
-description: Managed Flapjack hosting. Metered usage-based pricing with a free tier.
+description: "The hosted Flapjack service: endpoints, console, region and pricing."
 ---
 
-Flapjack Cloud runs Flapjack for you on AWS with no infrastructure to manage.
-Sign up, create an index, and start searching — the same Algolia-compatible API
-you get when self-hosting.
+Flapjack Cloud is the hosted Flapjack service. You get an application ID and API keys, and you send search and indexing requests with the official Algolia clients.
 
-## Getting started
+## Endpoints
 
-1. **Sign up** at [cloud.flapjack.foo](https://cloud.flapjack.foo) — no credit card required
-2. **Verify your email** via the link we send you
-3. **Create an index** from the console
-4. **Copy your endpoint and admin key** from the console's Getting Started panel
-5. **Start indexing** with the code snippets shown there
+| Purpose | Address |
+| --- | --- |
+| Console and sign-up | [cloud.flapjack.foo](https://cloud.flapjack.foo) |
+| Search and indexing | `https://search.flapjack.foo` |
 
-## Plans
+[Getting Started](/getting-started/) shows how to connect. The console itself uses a separate account API at `https://api.flapjack.foo`, which does not serve search or indexing requests.
 
-Flapjack Cloud is metered — you are billed for what you store, not for a fixed
-instance size.
+## Console
 
-| Plan | What you get | Cost |
-|------|--------------|------|
-| **Free** | Up to 3 indices, 100,000 records, 250 MB storage, and 50,000 searches/month | $0 — no credit card required |
-| **Shared** | Everything above the free tier | Metered, $5/month minimum |
+In the console you can:
 
-Beyond the free tier:
+- Copy your application ID and API key from the Connect card.
+- Create API keys under **API Keys**, including a frontend key for browser code.
+- View and delete indexes under **Indexes**.
+- Delete your account under **Account**.
 
-- **Storage** — $0.05 per MB per month
-- **Cold storage** — $0.02 per GB per month
+You do not need the console to create an index. The first write through the API creates it.
 
-Prices are quoted in USD and exclusive of any applicable tax in your
-jurisdiction.
+## Region
 
-## Regions
+Flapjack Cloud runs in one region: **us-east-1**, US East (N. Virginia).
 
-Storage rates are multiplied by a per-region factor:
+## Pricing
 
-| Region | Location | Multiplier |
-|--------|----------|------------|
-| `us-east-1` | US East (Virginia) | 1.00x |
-| `eu-west-1` | EU West (Ireland) | 1.00x |
-| `us-east-2` | US East (Ashburn) | 0.80x |
-| `us-west-1` | US West (Oregon) | 0.80x |
-| `eu-north-1` | EU North (Helsinki) | 0.75x |
-| `eu-central-1` | EU Central (Germany) | 0.70x |
+The free tier has no minimum spend and includes:
 
-## Connecting to your instance
+| Free tier | Limit |
+| --- | --- |
+| Indexes | 3 |
+| Records | 100,000 |
+| Hot storage | 250 MB |
+| Searches | 50,000 per month |
 
-Your console shows the two values you need:
+The published rate for hot storage is **$0.05/MB-month**, and paid plans have a **$15/month** minimum. Paid plans are coming soon and cannot be activated yet, so plan your usage within the free tier. The [pricing page](https://cloud.flapjack.foo/pricing) has the current figures.
 
-- **Endpoint** — the base URL for your instance
-- **Admin key** — the API key for all operations
+Request and record size limits are in [Compatibility and limits](/compatibility-and-limits/).
 
-Use them exactly as shown in the console. Do not hardcode a host or scheme from
-this page — your endpoint is specific to your instance.
-
-### cURL
-
-```bash
-# Index a document
-curl -X POST 'YOUR_ENDPOINT/1/indexes/movies/batch' \
-  -H 'X-Algolia-Application-Id: flapjack' \
-  -H 'X-Algolia-API-Key: YOUR_ADMIN_KEY' \
-  -H 'Content-Type: application/json' \
-  -d '{"requests":[{"action":"addObject","body":{"objectID":"1","title":"The Matrix"}}]}'
-
-# Search
-curl -X POST 'YOUR_ENDPOINT/1/indexes/movies/query' \
-  -H 'X-Algolia-Application-Id: flapjack' \
-  -H 'X-Algolia-API-Key: YOUR_ADMIN_KEY' \
-  -H 'Content-Type: application/json' \
-  -d '{"query":"matrix"}'
-```
-
-### JavaScript
-
-```js
-import { liteClient as algoliasearch } from 'algoliasearch/lite';
-
-// Read the endpoint host and admin key from your console, then supply them as
-// configuration rather than committing them to source.
-const client = algoliasearch('flapjack', process.env.FLAPJACK_ADMIN_KEY, {
-  hosts: [{ url: process.env.FLAPJACK_HOST }],
-});
-```
-
-### InstantSearch.js
-
-```js
-import { liteClient as algoliasearch } from 'algoliasearch/lite';
-import instantsearch from 'instantsearch.js';
-import { searchBox, hits } from 'instantsearch.js/es/widgets';
-
-const searchClient = algoliasearch('flapjack', process.env.FLAPJACK_ADMIN_KEY, {
-  hosts: [{ url: process.env.FLAPJACK_HOST }],
-});
-
-const search = instantsearch({
-  indexName: 'movies',
-  searchClient,
-});
-
-search.addWidgets([
-  searchBox({ container: '#searchbox' }),
-  hits({ container: '#hits' }),
-]);
-
-search.start();
-```
-
-## Console features
-
-The Flapjack Cloud console shows:
-
-- **Indices** — create, browse, configure, and delete indices
-- **Usage** — daily and monthly search requests, write operations, and storage
-- **API keys** — your admin key and any preview keys you create
-- **Billing** — current usage, estimated bill, invoices, and payment method
-- **Logs** — recent API activity
-
-## Billing
-
-- Billed monthly against metered usage
-- The free tier requires no payment method
-- Add or update a card under **Billing → Payment method** in the console
-- Invoices are listed under **Billing → Invoices**
-- Manage your saved payment method through the Stripe customer portal, linked
-  from the console
+*Last verified: 2026-12-02 against Flapjack Cloud (engine v1.0.23).*

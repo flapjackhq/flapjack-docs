@@ -14,3 +14,10 @@
 	--sl-color-bg-nav: #111111;
 	--sl-color-bg-sidebar: #0f0f0f;
 }
+
+/* The "Last verified" line that closes every page: present, but out of the way. */
+.sl-markdown-content > p:last-child > em:only-child {
+	font-size: var(--sl-text-sm);
+	font-style: normal;
+	color: var(--sl-color-gray-3);
+}

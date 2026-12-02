@@ -1,164 +1,77 @@
 ---
 title: JavaScript Client
-description: Use the official Algolia JavaScript client with Flapjack.
+description: "Use the official algoliasearch package with Flapjack Cloud, in Node.js and in the browser."
 ---
 
-Flapjack works with the official `algoliasearch` JavaScript client. You just change the host configuration.
+Flapjack Cloud works with the official Algolia JavaScript client, `algoliasearch`. There is no separate Flapjack client to install.
 
 ## Install
 
-```bash
+```sh
 npm install algoliasearch
 ```
 
-## Setup
+These docs use version 5 of the client. The connection sample was run with `algoliasearch` 5.64.0.
+
+## Connect
 
 ```js
-import { liteClient as algoliasearch } from 'algoliasearch/lite';
+import { algoliasearch } from 'algoliasearch';
 
-const client = algoliasearch('flapjack', 'YOUR_ADMIN_KEY', {
-  hosts: [{ url: 'localhost:7700', protocol: 'http' }],
+const client = algoliasearch(process.env.FLAPJACK_APPLICATION_ID, process.env.FLAPJACK_API_KEY, {
+  hosts: [{ url: 'search.flapjack.foo', protocol: 'https', accept: 'readWrite' }],
 });
 ```
 
-For Flapjack Cloud:
+Your application ID and API key are on the Connect card in the console at [cloud.flapjack.foo](https://cloud.flapjack.foo).
+
+## Use the client
+
+Every method below is tested against Flapjack Cloud. Each links to an example.
+
+| Method | Use |
+| --- | --- |
+| [`saveObjects`](/api/indexing/#add-or-update-records) | Add or update records |
+| [`replaceAllObjects`](/api/indexing/#replace-all-records) | Replace all records in an index |
+| [`waitForTask`](/api/indexing/#wait-for-a-task) | Wait for a write to finish |
+| [`searchSingleIndex`](/api/search/#search-an-index) | Search an index |
+| [`searchForFacetValues`](/api/search/#search-facet-values) | Search facet values |
+| [`browseObjects`](/api/search/#browse-all-records) | Read every record |
+| [`setSettings`](/api/settings/#change-settings) | Change index settings |
+| [`saveSynonyms`](/api/rules-and-synonyms/#synonyms) | Save synonyms |
+| [`saveRules`](/api/rules-and-synonyms/#rules) | Save rules |
+| [`listIndices`](/api/index-management/#list-indexes) | List indexes |
+
+## In the browser
+
+Browser code only needs to search, so use the lite client and a frontend key. Create the key in the console under **API Keys**.
 
 ```js
-const client = algoliasearch('flapjack', 'YOUR_ADMIN_KEY', {
-  hosts: [{ url: 'YOUR_IP:7700', protocol: 'https' }],
+import { liteClient } from 'algoliasearch/lite';
+
+const searchClient = liteClient(applicationId, frontendKey, {
+  hosts: [{ url: 'search.flapjack.foo', protocol: 'https', accept: 'readWrite' }],
 });
 ```
 
-## Search
+Keep keys that can write on your backend. To build a search UI with this client, see [InstantSearch.js](/guides/instantsearch/).
 
-```js
-const results = await client.search({
-  requests: [
-    {
-      indexName: 'movies',
-      query: 'matrix',
-      hitsPerPage: 10,
-    },
-  ],
-});
+## Version 4
 
-console.log(results.results[0].hits);
-```
-
-## Index documents
-
-```js
-import algoliasearch from 'algoliasearch';
-
-const client = algoliasearch('flapjack', 'YOUR_ADMIN_KEY', {
-  hosts: [{ url: 'localhost:7700', protocol: 'http' }],
-});
-
-// Add objects
-await client.saveObjects({
-  indexName: 'movies',
-  objects: [
-    { objectID: '1', title: 'The Matrix', year: 1999 },
-    { objectID: '2', title: 'Inception', year: 2010 },
-  ],
-});
-```
-
-## Batch operations
-
-```js
-await client.batch({
-  indexName: 'movies',
-  batchWriteParams: {
-    requests: [
-      { action: 'addObject', body: { objectID: '1', title: 'The Matrix' } },
-      { action: 'deleteObject', body: { objectID: '99' } },
-    ],
-  },
-});
-```
-
-## Search with filters
-
-```js
-const results = await client.search({
-  requests: [
-    {
-      indexName: 'movies',
-      query: 'action',
-      filters: 'year > 2000',
-      facets: ['genre'],
-    },
-  ],
-});
-```
-
-## Get an object
-
-```js
-const movie = await client.getObject({
-  indexName: 'movies',
-  objectID: '1',
-});
-```
-
-## Delete an object
-
-```js
-await client.deleteObject({
-  indexName: 'movies',
-  objectID: '1',
-});
-```
-
-## TypeScript
-
-The `algoliasearch` package includes full TypeScript types. No additional `@types` package needed.
-
-```ts
-import { liteClient as algoliasearch } from 'algoliasearch/lite';
-import type { SearchResponse } from 'algoliasearch';
-
-interface Movie {
-  objectID: string;
-  title: string;
-  year: number;
-  genre: string;
-}
-
-const client = algoliasearch('flapjack', 'YOUR_ADMIN_KEY', {
-  hosts: [{ url: 'localhost:7700', protocol: 'http' }],
-});
-
-const results = await client.search<Movie>({
-  requests: [{ indexName: 'movies', query: 'matrix' }],
-});
-```
-
-## Node.js
-
-The same client works in Node.js:
+Version 4 of the client (4.27.0) is tested for search and for `saveObjects`. Its host option uses a numeric `accept` value:
 
 ```js
 import algoliasearch from 'algoliasearch';
 
-const client = algoliasearch('flapjack', 'YOUR_ADMIN_KEY', {
-  hosts: [{ url: 'localhost:7700', protocol: 'http' }],
+const client = algoliasearch(applicationId, apiKey, {
+  hosts: [{ url: 'search.flapjack.foo', protocol: 'https', accept: 3 }],
 });
 
-// Full client (search + indexing)
-await client.saveObjects({
-  indexName: 'movies',
-  objects: [
-    { objectID: '1', title: 'The Matrix', year: 1999 },
-  ],
-});
+const { results } = await client.search([
+  { indexName: 'products', params: { query: 'bottle' } },
+]);
 
-const results = await client.search({
-  requests: [{ indexName: 'movies', query: 'matrix' }],
-});
+await client.initIndex('products').saveObjects(records).wait();
 ```
 
-:::note
-Use `algoliasearch/lite` for browser bundles (search only, smaller size). Use `algoliasearch` for Node.js or when you need indexing operations.
-:::
+*Last verified: 2026-12-02 against Flapjack Cloud (engine v1.0.23).*

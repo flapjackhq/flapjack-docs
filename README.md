@@ -1,76 +1,29 @@
 # Flapjack docs site
 
-**This directory is live.** It builds the site served at
-<https://docs.flapjack.foo> — the public documentation a prospective customer
-reads before signing up. Treat edits here as customer-facing changes.
+This Astro/Starlight repository owns https://docs.flapjack.foo. **Merging to main deploys.** A documentation PR awaiting operator publication must stay open.
 
-Astro + Starlight. Content lives in `src/content/docs/`; the sidebar and site
-config live in `astro.config.mjs`.
+Content lives in `src/content/docs/`. Pages about Flapjack Cloud and pages about the self-hosted engine stay separate. Remove facts that cannot be verified against current source or authorized live reads.
 
-## How it deploys
+## Writing pages
 
-**Merging to `main` deploys.** `.github/workflows/ci.yml` builds, runs the full
-Playwright suite against the build, deploys to Cloudflare Pages, then re-runs the
-suite against `https://docs.flapjack.foo` to prove what customers actually see.
+Write for a developer who has never seen our internals. Lead with what the reader can do, state verified facts plainly, and state each limit once: `compatibility-and-limits.md` is the home for what is not supported yet and for numeric limits. Use customer-facing names only; revision hashes, source paths, test-step names and notes about how a fact was checked belong in `tests/verified-facts.json`, not in a page. Each page ends with one `Last verified` line built from that file.
 
-The Cloudflare Pages project `flapjack-docs` is **direct upload** — it has no git
-integration of its own, so the workflow's `wrangler pages deploy` step *is* the
-deployment. `docs.flapjack.foo` is a proxied CNAME to `flapjack-docs.pages.dev`.
+A code example may call a client method only if `tests/verified-facts.json` lists it as verified against the hosted service. A feature may be described as working only if the hosted migration journey at the recorded production commit exercises it.
 
-CI authenticates with `CLOUDFLARE_API_TOKEN`, a token scoped to **Pages Write
-only** — not the account-wide global key. `CLOUDFLARE_ACCOUNT_ID` is the second
-secret. Both are repository secrets.
+`tests/verified-facts.json` records the checked production/source revisions, public values, and the journey evidence behind the documented client methods. `tests/committed-claims.test.mjs` enforces the rules above: the last-verified line, retired claims, internal vocabulary, pinned limits and connection sample, unsupported features, verified client methods, and internal links. The browser suite checks rendered claims, navigation, and all machine-readable artifacts. The nightly job also compares the public production API identity and rendered pricing with this snapshot; a changed production SHA deliberately requires reverification. Nightly does not authenticate to customer accounts or test writes.
 
-A nightly job re-checks production against the committed claims, so drift
-surfaces within a day instead of at the next person's audit.
+## Validation
 
-To deploy by hand (rarely needed):
-
-```bash
-npm ci && npm run build
-npx wrangler pages deploy dist --project-name=flapjack-docs --branch=main
-```
-
-## Why this warning exists
-
-Between 2026-02-12 and 2026-07-26 this repo was archived while the site it
-builds stayed live. Nobody could correct it, and nothing pointed out that the
-repo was load-bearing. During that window the site advertised a `$19/mo` plan
-tier that no longer existed, sent signups to `app.flapjack.foo` (a host that does
-not resolve), and pointed every install and download URL at
-`github.com/flapjack-search` and `ghcr.io/flapjack-search` — an organization
-that does not exist, so all of them returned 404 for five months.
-
-The e2e suite did not catch it. It asserted `$19/mo` was *present*, so it
-actively enforced the wrong price, and every other check tested that a page
-loaded rather than that its claims were true.
-
-## Claim parity — do not delete this
-
-`e2e/docs.spec.ts` has a `Published claims` block that pins the pricing, free
-tier, install org, and signup host to their upstream sources of truth, and a
-`RETIRED_CLAIMS` list that fails if a previously-wrong claim reappears.
-
-These pages make factual claims about a product whose code lives in other repos,
-so nothing in this repo's build can detect drift on its own. The block is the
-only thing that can. When a claim legitimately changes, **update the upstream
-source of truth first, then the snapshot in the spec** — never the spec alone.
-
-Upstream owners:
-
-| Claim | Source of truth |
-| --- | --- |
-| Pricing, free tier | `fjcloud_dev` → `web/src/lib/pricing.ts` (`MARKETING_PRICING`) |
-| Plan names | `fjcloud_dev` → `infra/api/src/models/customer.rs` (`BillingPlan`) |
-| Install org, image | `flapjack_dev` → `engine/install.sh` (`REPO`) |
-
-## Tests
-
-```bash
+```sh
+npm ci
 npm run build
-npx playwright test                                       # against the local build
-BASE_URL=https://docs.flapjack.foo npx playwright test    # against production
+npx playwright test --project=chromium
 ```
 
-Run the production form after every deploy. It is the only check that proves
-what customers actually see.
+Playwright owns the browser contexts and closes them. Its configured local server is torn down after the run. Per-page `.md`, `/llms.txt`, `/llms-full.txt` and `/sitemap.xml` are generated from the same content collection.
+
+## Publication
+
+The workflow verifies PR builds. Only a push to main runs its Pages deploy job. The nightly and manual drift jobs check the deployed Pages origin without deploying. No automated dependency or content refresh should merge itself.
+
+The Typesense and Meilisearch migration guides have a separate owner. Do not link to them until those pages exist.

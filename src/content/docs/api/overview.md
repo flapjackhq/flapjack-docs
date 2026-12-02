@@ -1,108 +1,64 @@
 ---
 title: API Overview
-description: Flapjack REST API reference. Algolia-compatible endpoints for search, indexing, and management.
+description: "Base URL, authentication, tasks and errors for the Flapjack Cloud search API."
 ---
 
-Flapjack exposes an Algolia-compatible REST API. If you've used Algolia's API, you already know Flapjack's API.
+Flapjack Cloud implements the Algolia Search API. Requests and responses on the supported routes follow Algolia's format, so the official Algolia clients and the [Algolia Search API reference](https://www.algolia.com/doc/rest-api/search) apply. The differences are listed in [Compatibility and limits](/compatibility-and-limits/).
 
 ## Base URL
 
-- **Self-hosted**: `http://localhost:7700` (or your configured address)
-- **Flapjack Cloud**: `https://<your-ip>:7700` (shown in dashboard)
+```text
+https://search.flapjack.foo
+```
+
+All search and indexing requests go to this host over HTTPS.
 
 ## Authentication
 
-All write and search endpoints require two headers:
+Send your application ID and API key with every request:
 
-```
-X-Algolia-Application-Id: flapjack
-X-Algolia-API-Key: YOUR_ADMIN_KEY
-```
-
-The application ID is always `flapjack`. The API key is the admin key you configured (self-hosted) or the one shown in your dashboard (Cloud).
-
-**Unauthenticated endpoints**: `/health` and `/stats` do not require auth headers.
-
-## Endpoints
-
-### Health & Stats
-
-| Method | Path | Auth | Description |
-|--------|------|------|-------------|
-| `GET` | `/health` | No | Health check |
-| `GET` | `/stats` | No | Database size stats |
-
-### Search
-
-| Method | Path | Auth | Description |
-|--------|------|------|-------------|
-| `POST` | `/1/indexes/{indexName}/query` | Yes | [Search an index](/api/search/) |
-| `POST` | `/1/indexes/*/queries` | Yes | [Search multiple indices](/api/search/#multi-index-search) |
-
-### Indexing
-
-| Method | Path | Auth | Description |
-|--------|------|------|-------------|
-| `POST` | `/1/indexes/{indexName}/batch` | Yes | [Batch operations](/api/indexing/#batch) |
-| `POST` | `/1/indexes/{indexName}` | Yes | [Add object](/api/indexing/#add-object) |
-| `PUT` | `/1/indexes/{indexName}/{objectID}` | Yes | [Update object](/api/indexing/#update-object) |
-| `DELETE` | `/1/indexes/{indexName}/{objectID}` | Yes | [Delete object](/api/indexing/#delete-object) |
-| `GET` | `/1/indexes/{indexName}/{objectID}` | Yes | [Get object](/api/indexing/#get-object) |
-
-### Index Management
-
-| Method | Path | Auth | Description |
-|--------|------|------|-------------|
-| `GET` | `/1/indexes` | Yes | [List indices](/api/index-management/#list-indices) |
-| `DELETE` | `/1/indexes/{indexName}` | Yes | [Delete index](/api/index-management/#delete-index) |
-| `POST` | `/1/indexes/{indexName}/clear` | Yes | [Clear objects](/api/index-management/#clear-objects) |
-
-### Settings
-
-| Method | Path | Auth | Description |
-|--------|------|------|-------------|
-| `GET` | `/1/indexes/{indexName}/settings` | Yes | [Get settings](/api/settings/#get-settings) |
-| `PUT` | `/1/indexes/{indexName}/settings` | Yes | [Update settings](/api/settings/#update-settings) |
-
-## Response format
-
-All endpoints return JSON. Search responses follow the Algolia format:
-
-```json
-{
-  "hits": [...],
-  "nbHits": 100,
-  "page": 0,
-  "hitsPerPage": 20,
-  "nbPages": 5,
-  "processingTimeMS": 1,
-  "query": "search term"
-}
+```http
+X-Algolia-Application-Id: YOUR_APPLICATION_ID
+X-Algolia-API-Key: YOUR_API_KEY
 ```
 
-Write operations return:
+Both values are on the Connect card in the console at [cloud.flapjack.foo](https://cloud.flapjack.foo). The application ID is specific to your account. The official clients set these headers for you.
 
-```json
-{
-  "taskID": 12345,
-  "objectIDs": ["id1", "id2"]
-}
-```
+Create and manage API keys in the console under **API Keys**. Use a frontend key in browser code and keep keys that can write on your backend.
 
-## Error responses
+## Routes
 
-Errors return appropriate HTTP status codes with a JSON body:
+| Area | Routes | Page |
+| --- | --- | --- |
+| Search | `/query`, `/*/queries`, `/browse`, facet value search | [Search](/api/search/) |
+| Records | `/batch`, single-record routes, `/clear`, `/deleteByQuery` | [Indexing](/api/indexing/) |
+| Indexes | `GET /1/indexes`, delete, copy and move | [Index Management](/api/index-management/) |
+| Settings | `/settings` | [Settings](/api/settings/) |
+| Rules and synonyms | `/rules/...`, `/synonyms/...` | [Rules and Synonyms](/api/rules-and-synonyms/) |
+| Tasks | `/task/{taskID}` | [Indexing](/api/indexing/#wait-for-a-task) |
 
-```json
-{
-  "message": "Description of the error",
-  "status": 400
-}
-```
+The complete list is in [Supported routes](/compatibility-and-limits/#supported-routes).
 
-| Status | Meaning |
-|--------|---------|
-| 400 | Bad request (invalid JSON, missing fields) |
-| 401 | Unauthorized (missing or invalid API key) |
-| 404 | Index or object not found |
-| 500 | Internal server error |
+## Index names
+
+Index names belong to your account. Use the names you choose in every request; `listIndices` returns them unchanged. An index is created the first time you write to it.
+
+## Tasks
+
+Writes are asynchronous. A write returns a `taskID`; the change is visible to searches once that task completes. Wait with the client's `waitForTask`, or poll `GET /1/indexes/{indexName}/task/{taskID}`.
+
+## Errors
+
+| Status | Message | Meaning |
+| --- | --- | --- |
+| `403` | `Invalid Application-Id or API-Key` | The application ID and API key were not accepted. A request signed with a secured API key gets this response. |
+| `400` | `not supported yet: replicas` | The settings update contains `replicas`. |
+| `409` | `index_limit_reached` | The operation needs a new index and your account has none left. |
+
+[Not supported yet](/compatibility-and-limits/#not-supported-yet) lists the operations that are rejected.
+
+## Account API
+
+The console uses a separate account API at `https://api.flapjack.foo`. It does not serve search or indexing requests.
+
+*Last verified: 2026-12-02 against Flapjack Cloud (engine v1.0.23).*
