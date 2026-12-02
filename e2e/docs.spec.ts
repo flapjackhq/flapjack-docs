@@ -293,6 +293,7 @@ test.describe('Docs site — Agent and contributor affordances', () => {
     }
     // Advertise the raw-markdown convention, which is the other half of the contract.
     expect(body).toContain('.md')
+    expect(body).toContain('/index.md')
   })
 
   test('every page is available as raw markdown', async ({ request }) => {

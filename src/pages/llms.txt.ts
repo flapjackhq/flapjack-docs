@@ -18,8 +18,9 @@ export const GET: APIRoute = async () => {
     'Full text: https://docs.flapjack.foo/llms-full.txt',
     'Sitemap: https://docs.flapjack.foo/sitemap.xml',
     '',
-    'Each page below is also available as raw markdown by appending `.md` to its',
-    'path — for example `/getting-started.md`.',
+    'The home page is available as raw markdown at `/index.md`.',
+    'For other pages, drop the trailing slash and append `.md`:',
+    'for example `/getting-started.md`.',
     '',
     '## Docs',
     ''
