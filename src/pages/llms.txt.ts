@@ -11,7 +11,7 @@ export const GET: APIRoute = async () => {
   const lines: string[] = [
     '# Flapjack',
     '',
-    'Open-source search engine with an Algolia-compatible API, plus Flapjack Cloud,',
+    'Search engine with an Algolia-compatible API, plus Flapjack Cloud,',
     'the hosted service. Hosted and self-hosted instructions are labeled separately.',
     '',
     'Verified 2026-12-02: hosted API 944db40, engine v1.0.23, region us-east-1.',
