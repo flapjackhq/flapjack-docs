@@ -1,6 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readdir, readFile } from 'node:fs/promises';
+const facts = JSON.parse(await readFile(new URL('./verified-facts.json', import.meta.url)));
+
 async function pages(dir = 'src/content/docs') {
  const result = [];
  for (const entry of await readdir(dir, { withFileTypes: true })) {
@@ -12,7 +14,9 @@ async function pages(dir = 'src/content/docs') {
 }
 test('every published page declares its scope and current verification date', async () => {
  for (const [path, body] of await pages()) {
-  assert.match(body, /Checked: 2026-12-02/, path);
+  assert(body.includes(`Checked: ${facts.checked_on}`), path);
+  assert(body.includes(facts.api_sha.slice(0, 7)), path);
+  assert(body.includes(`v${facts.engine_version}`), path);
   assert.match(body, /Scope: (Flapjack Cloud|self-hosted engine|documentation navigation)/, path);
  }
 });
@@ -23,10 +27,10 @@ test('retired hosted claims cannot return in any page', async () => {
 });
 test('hosted limits and connection contract match the verified snapshot', async () => {
  const body = await readFile('src/content/docs/compatibility-and-limits.md', 'utf8');
- for (const value of ['944db40', 'v1.0.23', 'us-east-1', '100,000', '250 MB', '50,000', '1,048,576', '10,485,760', '100,000 bytes', '11.addApiKey', '11.securedSearch', '11.getObjects', '11.multipleBatch']) assert(body.includes(value), value);
+ for (const value of [facts.api_sha.slice(0, 7), `v${facts.engine_version}`, facts.region, facts.public_pricing.records.toLocaleString('en-US'), `${facts.public_pricing.storage_mb} MB`, facts.public_pricing.searches_monthly.toLocaleString('en-US'), '1,048,576', '10,485,760', '100,000 bytes', '11.addApiKey', '11.securedSearch', '11.getObjects', '11.multipleBatch']) assert(body.includes(value), value);
  const migration = await readFile('src/content/docs/migrate-from-algolia.md', 'utf8');
  assert.match(migration, /algoliasearch\(process\.env\.FLAPJACK_APPLICATION_ID/);
- assert.match(migration, /search\.flapjack\.foo/);
+ assert(migration.includes(facts.host));
  assert.match(migration, /searchSingleIndex/);
  assert.equal((migration.match(/```js/g) ?? []).length, 1);
 });
