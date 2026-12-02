@@ -19,6 +19,7 @@ export default defineConfig({
 			sidebar: [
 				{ label: 'Getting Started', slug: 'getting-started' },
 				{ label: 'Migrate from Algolia', slug: 'migrate-from-algolia' },
+				{ label: 'Compatibility and limits', slug: 'compatibility-and-limits' },
 				{
 					label: 'Guides',
 					items: [

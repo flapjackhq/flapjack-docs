@@ -1,95 +1,17 @@
 ---
 title: Index Management API
-description: Endpoints for listing, deleting, and clearing indices.
+description: "Hosted index routes and account boundaries."
+lastUpdated: 2026-12-02
 ---
 
-## List indices
+**Checked: 2026-12-02.** Hosted production: API `944db40`, engine `v1.0.23`.
 
-Get a list of all indices with their sizes and record counts.
+**Scope: Flapjack Cloud.**
 
-```
-GET /1/indexes
-```
+## Index routes
 
-### Response
+The cell accepts `GET /1/indexes` to list the account's indexes, single-index object writes, and `DELETE /1/indexes/{indexName}`. Index-level operations include `/clear` and `/operation`; admission to a route does not guarantee acceptance of every operation payload.
 
-```json
-{
-  "items": [
-    {
-      "name": "movies",
-      "entries": 1500,
-      "dataSize": 2048000,
-      "updatedAt": "2026-01-15T10:00:00Z"
-    },
-    {
-      "name": "actors",
-      "entries": 500,
-      "dataSize": 512000,
-      "updatedAt": "2026-01-14T08:30:00Z"
-    }
-  ]
-}
-```
+Use the logical index name shown in your console. Cloud accounts and keys remain control-plane resources, not direct-engine administrator resources. Do not call `/1/keys` on the hosted search front door; that route is refused.
 
-### Example
-
-```bash
-curl 'http://localhost:7700/1/indexes' \
-  -H 'X-Algolia-Application-Id: flapjack' \
-  -H 'X-Algolia-API-Key: YOUR_ADMIN_KEY'
-```
-
-## Delete index
-
-Permanently delete an index and all its records.
-
-```
-DELETE /1/indexes/{indexName}
-```
-
-### Response
-
-```json
-{
-  "taskID": 12345,
-  "deletedAt": "2026-01-15T10:00:00Z"
-}
-```
-
-### Example
-
-```bash
-curl -X DELETE 'http://localhost:7700/1/indexes/movies' \
-  -H 'X-Algolia-Application-Id: flapjack' \
-  -H 'X-Algolia-API-Key: YOUR_ADMIN_KEY'
-```
-
-:::caution
-This permanently deletes the index and all its records. This action cannot be undone.
-:::
-
-## Clear objects
-
-Remove all records from an index while keeping the index configuration (settings) intact.
-
-```
-POST /1/indexes/{indexName}/clear
-```
-
-### Response
-
-```json
-{
-  "taskID": 12345,
-  "updatedAt": "2026-01-15T10:00:00Z"
-}
-```
-
-### Example
-
-```bash
-curl -X POST 'http://localhost:7700/1/indexes/movies/clear' \
-  -H 'X-Algolia-Application-Id: flapjack' \
-  -H 'X-Algolia-API-Key: YOUR_ADMIN_KEY'
-```
+Read the complete [accepted-route inventory](/compatibility-and-limits/#accepted-route-inventory) before relying on an index operation. Destructive examples are deliberately omitted from this read-only verification update.

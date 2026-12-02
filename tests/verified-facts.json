@@ -1,0 +1,29 @@
+{
+  "checked_on": "2026-12-02",
+  "api_sha": "944db40a45993d989c7a5eeed8d9f0c160e99b6c",
+  "engine_version": "1.0.23",
+  "source_main": "a322c229052cefefd3f17f1f735decd87f6425a6",
+  "docs_base": "4c62dcb",
+  "region": "us-east-1",
+  "host": "search.flapjack.foo",
+  "official_client": "algoliasearch 5.64.0",
+  "executed_sample": {
+    "records": 50,
+    "returned": 5,
+    "mutations": 0
+  },
+  "public_pricing": {
+    "indexes": 3,
+    "records": 100000,
+    "storage_mb": 250,
+    "searches_monthly": 50000,
+    "storage_rate_per_mb_month": "0.05",
+    "paid_minimum_cents": 1500
+  },
+  "source_sha256": {
+    "infra/go-api/internal/algoliadataplane/request.go": "985adf8875ab22b2a5430ccd5b14bfe2ae1cda2573565e92575a3a855af2710c",
+    "infra/go-api/internal/algoliadataplane/body.go": "9388074f1e719c7fbd470500f66401596ceaf74f4a73b3107687d949548eb8e8",
+    "web/tests/fixtures/algolia_migrant/expected-fail.json": "2b00b4c90fbb94051671b6ca78670921c19cbc8a1108daced23bbd1720614a4a",
+    "web/src/lib/pricing.ts": "933ab2123bdb61411780ffbd22a0ce9bd551829e36ba3ef9dbc97d1137f40302"
+  }
+}

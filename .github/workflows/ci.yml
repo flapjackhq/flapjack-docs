@@ -110,6 +110,9 @@ jobs:
       # What this does NOT cover is DNS/proxy misconfiguration of the custom
       # domain; verify that with the BASE_URL=https://docs.flapjack.foo run
       # documented in README.md when changing DNS or Pages domain settings.
+      - name: Check current public product facts
+        run: node scripts/check-live-claims.mjs
+
       - name: Check deployed claims
         env:
           BASE_URL: https://flapjack-docs.pages.dev

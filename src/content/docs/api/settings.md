@@ -1,130 +1,21 @@
 ---
 title: Settings API
-description: Endpoints for configuring index settings like searchable attributes, ranking, and faceting.
+description: "Read and update settings on the hosted search endpoint."
+lastUpdated: 2026-12-02
 ---
 
-## Get settings
+**Checked: 2026-12-02.** Hosted production: API `944db40`, engine `v1.0.23`.
 
-Retrieve the current settings for an index.
+**Scope: Flapjack Cloud.**
 
-```
-GET /1/indexes/{indexName}/settings
-```
+## Read settings
 
-### Response
-
-```json
-{
-  "searchableAttributes": ["title", "description"],
-  "attributesForFaceting": ["genre", "year"],
-  "ranking": [
-    "typo",
-    "geo",
-    "words",
-    "filters",
-    "proximity",
-    "attribute",
-    "exact",
-    "custom"
-  ],
-  "customRanking": ["desc(popularity)"],
-  "hitsPerPage": 20,
-  "highlightPreTag": "<em>",
-  "highlightPostTag": "</em>"
-}
-```
-
-### Example
-
-```bash
-curl 'http://localhost:7700/1/indexes/movies/settings' \
-  -H 'X-Algolia-Application-Id: flapjack' \
-  -H 'X-Algolia-API-Key: YOUR_ADMIN_KEY'
-```
+The cell accepts `GET /1/indexes/{indexName}/settings`. The official JavaScript client's `getSettings` read was checked against the populated production demo index on the date above.
 
 ## Update settings
 
-Change the settings for an index. Settings not specified in the request remain unchanged.
+The classifier accepts `PUT /1/indexes/{indexName}/settings` and the compatible POST form. Supported settings include `searchableAttributes`, `attributesForFaceting` and `customRanking`; read back your actual settings after an update and wait for its task before searching.
 
-```
-PUT /1/indexes/{indexName}/settings
-```
+The v1.0.23 ranking implementation orders numeric custom-ranking values with the configured ascending or descending direction and uses the next ranking field to break ties. This statement is source-checked, not a new production write test in this docs task.
 
-### Request body
-
-```json
-{
-  "searchableAttributes": ["title", "description", "tags"],
-  "attributesForFaceting": ["genre", "year", "rating"],
-  "customRanking": ["desc(popularity)", "asc(title)"],
-  "hitsPerPage": 10
-}
-```
-
-### Available settings
-
-#### Search
-
-| Setting | Type | Description |
-|---------|------|-------------|
-| `searchableAttributes` | string[] | Attributes used for text search, in order of priority |
-| `attributesToRetrieve` | string[] | Default attributes to include in search results |
-| `unretrievableAttributes` | string[] | Attributes that can be used for search but won't be returned |
-
-#### Faceting
-
-| Setting | Type | Description |
-|---------|------|-------------|
-| `attributesForFaceting` | string[] | Attributes available for faceted search |
-| `maxFacetHits` | integer | Max number of facet values returned per facet |
-| `sortFacetValuesBy` | string | `"count"` or `"alpha"` |
-
-#### Ranking
-
-| Setting | Type | Description |
-|---------|------|-------------|
-| `ranking` | string[] | Ordered list of ranking criteria |
-| `customRanking` | string[] | Custom attributes for ranking (e.g., `"desc(popularity)"`) |
-
-#### Highlighting
-
-| Setting | Type | Description |
-|---------|------|-------------|
-| `attributesToHighlight` | string[] | Attributes to highlight by default |
-| `attributesToSnippet` | string[] | Attributes to snippet (e.g., `"description:50"`) |
-| `highlightPreTag` | string | Opening tag for highlights (default: `"<em>"`) |
-| `highlightPostTag` | string | Closing tag for highlights (default: `"</em>"`) |
-
-#### Pagination
-
-| Setting | Type | Description |
-|---------|------|-------------|
-| `hitsPerPage` | integer | Default results per page (default: 20, max: 1000) |
-| `paginationLimitedTo` | integer | Maximum number of retrievable hits (default: 1000) |
-
-### Response
-
-```json
-{
-  "taskID": 12345,
-  "updatedAt": "2026-01-15T10:00:00Z"
-}
-```
-
-### Example
-
-```bash
-curl -X PUT 'http://localhost:7700/1/indexes/movies/settings' \
-  -H 'X-Algolia-Application-Id: flapjack' \
-  -H 'X-Algolia-API-Key: YOUR_ADMIN_KEY' \
-  -H 'Content-Type: application/json' \
-  -d '{
-    "searchableAttributes": ["title", "description"],
-    "attributesForFaceting": ["genre", "year"],
-    "customRanking": ["desc(popularity)"]
-  }'
-```
-
-:::tip
-Set `searchableAttributes` to control which fields are searched and in what priority order. The first attribute in the list has the highest priority.
-:::
+Replicas settings are refused today (`400`, `not supported yet: replicas`). Sorted replicas and HA are not hosted capabilities in this checked version. See [Compatibility and limits](/compatibility-and-limits/).

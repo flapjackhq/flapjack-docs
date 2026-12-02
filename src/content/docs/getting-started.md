@@ -1,93 +1,21 @@
 ---
 title: Getting Started
-description: Get Flapjack running and index your first documents in under a minute.
+description: "Connect to the hosted service or choose the self-hosted engine."
+lastUpdated: 2026-12-02
 ---
 
-Flapjack is an open-source search engine with an Algolia-compatible API. This guide gets you from zero to searching in under a minute.
+**Checked: 2026-12-02.** Hosted production: API `944db40`, engine `v1.0.23`.
 
-## Quick start with Docker
+**Scope: Flapjack Cloud.**
 
-```bash
-docker run -d -p 7700:7700 \
-  -e FLAPJACK_ADMIN_KEY=your-secret-key \
-  -v flapjack-data:/var/lib/flapjack \
-  ghcr.io/flapjackhq/flapjack
-```
+## Hosted service
 
-Or install the binary with the official installer, which detects your platform
-and downloads the matching release archive:
+Open [cloud.flapjack.foo](https://cloud.flapjack.foo). Use the application ID and API key from your own account's Connect card. The application ID is account-specific; use the displayed value.
 
-```bash
-curl -fsSL https://install.flapjack.foo | sh
-FLAPJACK_ADMIN_KEY=your-secret-key flapjack --data-dir ./data --bind-addr 0.0.0.0:7700
-```
+The hosted search endpoint is `https://search.flapjack.foo`. Do not use a VM address or port 7700 for Flapjack Cloud.
 
-To pin a specific version, pass it to the installer:
-`curl -fsSL https://install.flapjack.foo | sh -s -- v1.0.10`.
+Use the official `algoliasearch` JavaScript package. Follow the [executed connection example](/migrate-from-algolia/), then check [Compatibility and limits](/compatibility-and-limits/) before moving an existing application.
 
-## Verify it's running
+## Self-hosted engine
 
-```bash
-curl http://localhost:7700/health
-```
-
-You should see a `200 OK` response.
-
-## Index some documents
-
-```bash
-curl -X POST 'http://localhost:7700/1/indexes/movies/batch' \
-  -H 'X-Algolia-Application-Id: flapjack' \
-  -H 'X-Algolia-API-Key: your-secret-key' \
-  -H 'Content-Type: application/json' \
-  -d '{
-    "requests": [
-      {"action": "addObject", "body": {"objectID": "1", "title": "The Matrix", "year": 1999, "genre": "sci-fi"}},
-      {"action": "addObject", "body": {"objectID": "2", "title": "Inception", "year": 2010, "genre": "sci-fi"}},
-      {"action": "addObject", "body": {"objectID": "3", "title": "The Godfather", "year": 1972, "genre": "crime"}}
-    ]
-  }'
-```
-
-## Search
-
-```bash
-curl -X POST 'http://localhost:7700/1/indexes/movies/query' \
-  -H 'X-Algolia-Application-Id: flapjack' \
-  -H 'X-Algolia-API-Key: your-secret-key' \
-  -H 'Content-Type: application/json' \
-  -d '{"query": "matrix"}'
-```
-
-Response:
-
-```json
-{
-  "hits": [
-    {
-      "objectID": "1",
-      "title": "The Matrix",
-      "year": 1999,
-      "genre": "sci-fi",
-      "_highlightResult": {
-        "title": {
-          "value": "The <em>Matrix</em>",
-          "matchLevel": "full"
-        }
-      }
-    }
-  ],
-  "nbHits": 1,
-  "page": 0,
-  "hitsPerPage": 20,
-  "processingTimeMS": 0,
-  "query": "matrix"
-}
-```
-
-## Next steps
-
-- [Migrate from Algolia](/migrate-from-algolia/) — Switch from Algolia in under 5 minutes
-- [Use with InstantSearch.js](/guides/instantsearch/) — Build a search UI with Algolia's frontend library
-- [API Reference](/api/overview/) — Full documentation of all endpoints
-- [Flapjack Cloud](/guides/flapjack-cloud/) — Managed hosting, no ops required
+If you want to run the engine yourself, use [Self-Hosting](/guides/self-hosting/). Its local listener, installation and administrator credentials are separate from your Cloud account.
