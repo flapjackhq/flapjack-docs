@@ -25,5 +25,11 @@
     "infra/go-api/internal/algoliadataplane/body.go": "9388074f1e719c7fbd470500f66401596ceaf74f4a73b3107687d949548eb8e8",
     "web/tests/fixtures/algolia_migrant/expected-fail.json": "2b00b4c90fbb94051671b6ca78670921c19cbc8a1108daced23bbd1720614a4a",
     "web/src/lib/pricing.ts": "933ab2123bdb61411780ffbd22a0ce9bd551829e36ba3ef9dbc97d1137f40302"
+  },
+  "engine_source_main": "a0045c79dc3204e8d4a77fd1c5d40d8f1a0398eb",
+  "engine_source_sha256": {
+    "engine/install.sh": "1e78827489136236019cac237c6a92caced362e90ed366a4261d9dc3056d404d",
+    "engine/Dockerfile": "3c66b5b3110337a61f26a9952c96b1d566c09e1400fec8dd1de237e2e76b4680",
+    "engine/flapjack-server/src/main.rs": "31c62521377ea61868e3f611ef56e343c8073a0f991aa8ef3349df77b30d7c45"
   }
 }

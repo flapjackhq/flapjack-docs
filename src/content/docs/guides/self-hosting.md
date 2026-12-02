@@ -12,7 +12,7 @@ These instructions are for a local engine you operate, not Flapjack Cloud.
 
 ## Install a pinned engine
 
-The [public release](https://github.com/flapjackhq/flapjack/releases/tag/v1.0.23) contains the v1.0.23 engine. The repository's `install.sh` accepts a version argument and uses `flapjackhq/flapjack` as its default release repository:
+The [public release](https://github.com/flapjackhq/flapjack/releases/tag/v1.0.23) contains the v1.0.23 engine. The repository's `engine/install.sh` accepts a version argument and uses `flapjackhq/flapjack` as its default release repository:
 
 ```sh
 curl -fsSL https://install.flapjack.foo | sh -s -- v1.0.23
