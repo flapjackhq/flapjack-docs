@@ -7,10 +7,14 @@ This page covers Flapjack Cloud. For a self-hosted engine, check the address and
 
 ## Connection refused
 
-Requests to Flapjack Cloud go to `search.flapjack.foo` over HTTPS. Check the `hosts` option of your client:
+Requests to Flapjack Cloud go to `search.flapjack.foo`, `search-2.flapjack.foo` and `search-3.flapjack.foo` over HTTPS. Check the `hosts` option of your client:
 
 ```js
-hosts: [{ url: 'search.flapjack.foo', protocol: 'https', accept: 'readWrite' }]
+hosts: [
+  { url: 'search.flapjack.foo', protocol: 'https', accept: 'readWrite' },
+  { url: 'search-2.flapjack.foo', protocol: 'https', accept: 'readWrite' },
+  { url: 'search-3.flapjack.foo', protocol: 'https', accept: 'readWrite' },
+]
 ```
 
 A local address or port `7700` belongs to a self-hosted engine, not to Flapjack Cloud.

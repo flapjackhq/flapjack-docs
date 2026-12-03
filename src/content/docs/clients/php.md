@@ -35,7 +35,7 @@ Your application ID and API key are on the Connect card in the console at [cloud
 
 ## Hosts
 
-A host is an address that the client sends requests to. The client tries the hosts in the order you list them. One host still works. Three hosts let a write get through while a server is being replaced. High availability survives the loss of a server.
+A host is an address that the client sends requests to. The client tries the hosts in the order listed, and if one does not answer or answers with a server error, it tries the next. One host still works.
 
 ## Timeouts
 
