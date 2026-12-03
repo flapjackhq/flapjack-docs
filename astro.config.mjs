@@ -45,6 +45,9 @@ export default defineConfig({
 					items: [
 						{ label: 'JavaScript', slug: 'clients/javascript' },
 						{ label: 'Python', slug: 'clients/python' },
+						{ label: 'PHP', slug: 'clients/php' },
+						{ label: 'Ruby', slug: 'clients/ruby' },
+						{ label: 'Go', slug: 'clients/go' },
 						{ label: 'cURL', slug: 'clients/curl' },
 					],
 				},

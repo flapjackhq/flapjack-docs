@@ -15,17 +15,21 @@ Flapjack Cloud implements the Algolia Search API, so you use the official Algoli
 npm install algoliasearch
 ```
 
-Create the client with your credentials and the Flapjack Cloud host:
+Create the client with your credentials and the Flapjack Cloud hosts:
 
 ```js
 import { algoliasearch } from 'algoliasearch';
 
 const client = algoliasearch(process.env.FLAPJACK_APPLICATION_ID, process.env.FLAPJACK_API_KEY, {
-  hosts: [{ url: 'search.flapjack.foo', protocol: 'https', accept: 'readWrite' }],
+  hosts: [
+    { url: 'search.flapjack.foo', protocol: 'https', accept: 'readWrite' },
+    { url: 'search-2.flapjack.foo', protocol: 'https', accept: 'readWrite' },
+    { url: 'search-3.flapjack.foo', protocol: 'https', accept: 'readWrite' },
+  ],
 });
 ```
 
-The `hosts` option is the only difference from an Algolia setup. It sends every request to `https://search.flapjack.foo`.
+The `hosts` option is the only difference from an Algolia setup. It sends requests to the three Flapjack Cloud hosts over HTTPS.
 
 ## Index records
 

@@ -73,5 +73,31 @@
       "11.securedSearch": "403 Invalid Application-Id or API-Key",
       "11.replaceAllObjects": "409 index_limit_reached"
     }
+  },
+  "client_connections": {
+    "checked_on": "2026-12-03",
+    "engine_version": "1.0.26",
+    "hosts": [
+      "search.flapjack.foo",
+      "search-2.flapjack.foo",
+      "search-3.flapjack.foo"
+    ],
+    "versions": {
+      "python": "4.53.1",
+      "php": "4.55.1",
+      "ruby": "3.51.1",
+      "go": "4.53.1",
+      "javascript": "5.65.1",
+      "javascript_v4": "4.27.0"
+    },
+    "evidence": "ci-20261203b/REPORT.md",
+    "engine_version_source": "Production /health does not report a version; 1.0.26 is the engine version pinned at the API commit production served on 2026-12-03 (dev_sha be10e9c).",
+    "pages": [
+      "clients/python",
+      "clients/php",
+      "clients/ruby",
+      "clients/go"
+    ],
+    "scope": "Connection options checked against installed clients; prior hosted quickstarts and local retry timing accepted Dec 3. The pages listed above contain only installation and connection facts, so they carry this date and engine version. Every other page keeps the page-wide verification line, which describes the retained Dec 2 API examples, not a fresh audit of all claims."
   }
 }
