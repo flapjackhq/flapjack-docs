@@ -22,7 +22,11 @@ import { searchBox, hits, refinementList, pagination, configure } from 'instants
 import { liteClient } from 'algoliasearch/lite';
 
 const searchClient = liteClient(applicationId, frontendKey, {
-  hosts: [{ url: 'search.flapjack.foo', protocol: 'https', accept: 'readWrite' }],
+  hosts: [
+    { url: 'search.flapjack.foo', protocol: 'https', accept: 'readWrite' },
+    { url: 'search-2.flapjack.foo', protocol: 'https', accept: 'readWrite' },
+    { url: 'search-3.flapjack.foo', protocol: 'https', accept: 'readWrite' },
+  ],
 });
 
 const search = instantsearch({ indexName: 'products', searchClient });
@@ -42,6 +46,8 @@ search.start();
 ```
 
 The page needs elements with the ids `search`, `hits`, `filters` and `pages`.
+
+The search-only browser client keeps its default timeouts so repeated searches can move to the next host quickly.
 
 ## Tested widgets
 

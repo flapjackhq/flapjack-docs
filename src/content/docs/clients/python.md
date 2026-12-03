@@ -1,43 +1,35 @@
 ---
 title: Python Client
-description: "Connect to Flapjack Cloud from Python with the official Algolia client or plain HTTP."
+description: "Connect the official Algolia Python client to Flapjack Cloud."
 ---
 
-Flapjack Cloud implements the Algolia Search API, so Python applications use the official Algolia Python client with a custom host. There is no separate Flapjack client to install.
+Use the official Algolia Python client, version 4.53.1. Your application ID and API key are on the Connect card at [cloud.flapjack.foo](https://cloud.flapjack.foo).
 
-## Connection values
-
-| Value | Where it comes from |
-| --- | --- |
-| Application ID | The Connect card in the console at [cloud.flapjack.foo](https://cloud.flapjack.foo) |
-| API key | The same Connect card |
-| Host | `search.flapjack.foo` |
-| Scheme | `https` |
-
-Set the host through the client's host configuration; Algolia's [client documentation](https://www.algolia.com/doc/libraries/sdk/install) covers installing and configuring the Python client.
-
-Flapjack Cloud's end-to-end tests run the JavaScript client. The Python client uses the same Search API.
-
-## Plain HTTP
-
-You can also call the API without a client. This search uses the `requests` package:
-
-```python
-import os
-import requests
-
-response = requests.post(
-    "https://search.flapjack.foo/1/indexes/products/query",
-    headers={
-        "X-Algolia-Application-Id": os.environ["FLAPJACK_APPLICATION_ID"],
-        "X-Algolia-API-Key": os.environ["FLAPJACK_API_KEY"],
-    },
-    json={"query": "", "hitsPerPage": 5},
-)
-response.raise_for_status()
-print(response.json()["nbHits"])
+```sh
+pip install algoliasearch==4.53.1
 ```
 
-[API Overview](/api/overview/) covers authentication, tasks and errors, and [Compatibility and limits](/compatibility-and-limits/) lists the supported routes.
+## Connect
+
+```python
+from algoliasearch.search.client import SearchClientSync
+from algoliasearch.search.config import SearchConfig
+from algoliasearch.http.hosts import Host, HostsCollection
+import os
+
+config = SearchConfig(os.environ["FLAPJACK_APPLICATION_ID"], os.environ["FLAPJACK_API_KEY"])
+config.hosts = HostsCollection([
+    Host("search.flapjack.foo"),
+    Host("search-2.flapjack.foo"),
+    Host("search-3.flapjack.foo"),
+])
+client = SearchClientSync.create_with_config(config)
+```
+
+The default write timeout is 30 seconds and needs no change. The client tries the hosts in the listed order. Three hosts let a write ride through the replacement of a server. High availability survives the loss of a server.
+
+If a write gets no answer, the client sends it again. Saving a record, with or without an objectID, partial updates with plain values, deletes, settings, rules and synonyms are safe to send twice. An Increment, Decrement or Add operation can apply twice.
+
+See [Migrate from Algolia](/migrate-from-algolia/) for the migration steps and [Compatibility and limits](/compatibility-and-limits/) for supported operations.
 
 *Last verified: 2026-12-02 against Flapjack Cloud (engine v1.0.23).*

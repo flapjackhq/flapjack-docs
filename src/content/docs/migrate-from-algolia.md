@@ -7,13 +7,18 @@ Flapjack Cloud implements the Algolia Search API. To move an application, keep t
 
 ## Change the connection
 
-Copy your application ID and API key from the Connect card at [cloud.flapjack.foo](https://cloud.flapjack.foo), then set `hosts` to `search.flapjack.foo`:
+Copy your application ID and API key from the Connect card at [cloud.flapjack.foo](https://cloud.flapjack.foo), then configure all three hosts:
 
 ```js
 import { algoliasearch } from 'algoliasearch';
 
 const client = algoliasearch(process.env.FLAPJACK_APPLICATION_ID, process.env.FLAPJACK_API_KEY, {
-  hosts: [{ url: 'search.flapjack.foo', protocol: 'https', accept: 'readWrite' }],
+  hosts: [
+    { url: 'search.flapjack.foo', protocol: 'https', accept: 'readWrite' },
+    { url: 'search-2.flapjack.foo', protocol: 'https', accept: 'readWrite' },
+    { url: 'search-3.flapjack.foo', protocol: 'https', accept: 'readWrite' },
+  ],
+  timeouts: { connect: 20000, read: 5000, write: 30000 },
 });
 
 const result = await client.searchSingleIndex({
@@ -23,9 +28,15 @@ const result = await client.searchSingleIndex({
 console.log(result.nbHits);
 ```
 
-This sample was run with `algoliasearch` 5.64.0 against a 50-record `products` index on Flapjack Cloud and returned five hits. Replace `products` with one of your own indexes.
+The earlier search example, using the previous connection configuration, was run with `algoliasearch` 5.64.0 against a 50-record `products` index on Flapjack Cloud and returned five hits. Replace `products` with one of your own indexes.
 
 Version 4 of the JavaScript client works too; see [JavaScript Client](/clients/javascript/#version-4).
+
+The connection above uses JavaScript client 5.65.1. Its default first-response wait is 2 seconds on Node.js. A slow write is sent again on the next host, or fails with one host even though it arrived. The `timeouts` setting raises that first wait to 20 seconds. A service that needs fast search failover can use a separate search-only client with default timeouts. With these settings, three silent hosts take up to 200 seconds in total.
+
+If a write gets no answer, the client sends it again. Saving a record, with or without an objectID, partial updates with plain values, deletes, settings, rules and synonyms are safe to send twice. An Increment, Decrement or Add operation can apply twice.
+
+Python, PHP, Ruby and Go already wait 30 seconds for a write by default and need no timeout change. Use the hosts option on each [Python](/clients/python/), [PHP](/clients/php/), [Ruby](/clients/ruby/) or [Go](/clients/go/) client.
 
 ## Move your data
 
