@@ -7,7 +7,7 @@ Flapjack Cloud implements the Algolia Search API. To move an application, keep t
 
 ## Change the connection
 
-Copy your application ID and API key from the Connect card at [cloud.flapjack.foo](https://cloud.flapjack.foo), then configure all three hosts:
+Copy your application ID and API key from the Connect card at [cloud.flapjack.foo](https://cloud.flapjack.foo). Then list all three Flapjack Cloud hosts. With the JavaScript client on Node.js, also set `timeouts`, as explained below.
 
 ```js
 import { algoliasearch } from 'algoliasearch';
@@ -28,15 +28,23 @@ const result = await client.searchSingleIndex({
 console.log(result.nbHits);
 ```
 
-The earlier search example, using the previous connection configuration, was run with `algoliasearch` 5.64.0 against a 50-record `products` index on Flapjack Cloud and returned five hits. Replace `products` with one of your own indexes.
+Replace `products` with one of your own indexes. This search was run with `algoliasearch` 5.64.0 and a single host against a 50-record `products` index on Flapjack Cloud, and returned five hits. The three hosts and the `timeouts` setting were checked with version 5.65.1.
 
-Version 4 of the JavaScript client works too; see [JavaScript Client](/clients/javascript/#version-4).
+Version 4 of the JavaScript client works too; see [JavaScript Client](/clients/javascript/#version-4). For Python, PHP, Ruby and Go, list the same three hosts in the client's hosts option; see [Python](/clients/python/), [PHP](/clients/php/), [Ruby](/clients/ruby/) and [Go](/clients/go/).
 
-The connection above uses JavaScript client 5.65.1. Its default first-response wait is 2 seconds on Node.js. A slow write is sent again on the next host, or fails with one host even though it arrived. The `timeouts` setting raises that first wait to 20 seconds. A service that needs fast search failover can use a separate search-only client with default timeouts. With these settings, three silent hosts take up to 200 seconds in total.
+### Hosts
+
+A host is an address that the client sends requests to. The client tries the hosts in the order you list them. One host still works. Three hosts let a write get through while a server is being replaced. High availability survives the loss of a server.
+
+### Timeouts
+
+By default, on Node.js, the JavaScript client waits only 2 seconds for the first response. A write that takes longer is sent again to the next host, although it arrived. If you list only one host, the call fails instead. The `timeouts` setting in the example raises that first wait to 20 seconds. [Timeouts](/clients/javascript/#timeouts) on the JavaScript page explains what this costs and when to use a second client for searches.
+
+Python, PHP, Ruby and Go wait up to 30 seconds for a write by default. You do not need to change their timeouts.
+
+### Writes that are sent twice
 
 If a write gets no answer, the client sends it again. Saving a record, with or without an objectID, partial updates with plain values, deletes, settings, rules and synonyms are safe to send twice. An Increment, Decrement or Add operation can apply twice.
-
-Python, PHP, Ruby and Go already wait 30 seconds for a write by default and need no timeout change. Use the hosts option on each [Python](/clients/python/), [PHP](/clients/php/), [Ruby](/clients/ruby/) or [Go](/clients/go/) client.
 
 ## Move your data
 

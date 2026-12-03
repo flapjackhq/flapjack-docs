@@ -7,11 +7,13 @@ Flapjack Cloud works with the official Algolia JavaScript client, `algoliasearch
 
 ## Install
 
+These docs use version 5 of the client.
+
 ```sh
 npm install algoliasearch
 ```
 
-These docs use version 5 of the client. The earlier API examples were run with `algoliasearch` 5.64.0; the connection configuration below uses 5.65.1.
+The connection example below was checked with version 5.65.1. The method examples linked from this page were run with version 5.64.0.
 
 ## Connect
 
@@ -28,9 +30,21 @@ const client = algoliasearch(process.env.FLAPJACK_APPLICATION_ID, process.env.FL
 });
 ```
 
-Your application ID and API key are on the Connect card in the console at [cloud.flapjack.foo](https://cloud.flapjack.foo).
+Your application ID and API key are on the Connect card in the console at [cloud.flapjack.foo](https://cloud.flapjack.foo). The example reads them from the environment variables `FLAPJACK_APPLICATION_ID` and `FLAPJACK_API_KEY`.
 
-The connection above uses JavaScript client 5.65.1. Its default first-response wait is 2 seconds on Node.js. A slow write is sent again on the next host, or fails with one host even though it arrived. The `timeouts` setting raises that first wait to 20 seconds. A service that needs fast search failover can use a separate search-only client with default timeouts. With these settings, three silent hosts take up to 200 seconds in total.
+## Hosts
+
+A host is an address that the client sends requests to. The client tries the hosts in the order you list them. One host still works. Three hosts let a write get through while a server is being replaced. High availability survives the loss of a server.
+
+## Timeouts
+
+By default, on Node.js, the client waits 2 seconds for the first response from the first host. On the second host it waits 8 seconds, and on the third 10 seconds. A write can take longer than 2 seconds. When it does, the client stops waiting and sends the same write to the next host, although the first host received it. If you list only one host, the call fails, although the write arrived.
+
+The `timeouts` setting in the example prevents this. On Node.js, `connect` is the time the client waits for the first response, in milliseconds. `connect: 20000` raises the first wait from 2 seconds to 20 seconds.
+
+The cost is a longer wait for a host that does not answer at all. With this setting, the client can wait up to 20 seconds on the first host, 80 seconds on the second and 100 seconds on the third: up to 200 seconds in total before the call fails. If your service needs searches to move to the next host quickly, create a second client for searches only and keep its default timeouts.
+
+## Writes that are sent twice
 
 If a write gets no answer, the client sends it again. Saving a record, with or without an objectID, partial updates with plain values, deletes, settings, rules and synonyms are safe to send twice. An Increment, Decrement or Add operation can apply twice.
 
@@ -67,11 +81,13 @@ const searchClient = liteClient(applicationId, frontendKey, {
 });
 ```
 
+This client keeps its default timeouts. Sending a search twice does no harm, so a search should move to the next host quickly.
+
 Keep keys that can write on your backend. To build a search UI with this client, see [InstantSearch.js](/guides/instantsearch/).
 
 ## Version 4
 
-Version 4 of the client (4.27.0) is tested for search and for `saveObjects`. Its host option uses a numeric `accept` value:
+Version 4 of the client (4.27.0) is tested for search and for `saveObjects`. Its host option uses a numeric `accept` value, and it takes `timeouts` in seconds, not milliseconds:
 
 ```js
 import algoliasearch from 'algoliasearch';

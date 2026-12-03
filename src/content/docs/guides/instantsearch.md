@@ -3,7 +3,7 @@ title: InstantSearch.js
 description: "Build a search UI on Flapjack Cloud with InstantSearch.js and the Algolia lite client."
 ---
 
-[InstantSearch.js](https://www.algolia.com/doc/guides/building-search-ui/what-is-instantsearch/js) works with Flapjack Cloud when you give it a search client that points at `search.flapjack.foo`.
+[InstantSearch.js](https://www.algolia.com/doc/guides/building-search-ui/what-is-instantsearch/js) works with Flapjack Cloud when you give it a search client that lists the three Flapjack Cloud hosts.
 
 ## Before you start
 
@@ -47,7 +47,7 @@ search.start();
 
 The page needs elements with the ids `search`, `hits`, `filters` and `pages`.
 
-The search-only browser client keeps its default timeouts so repeated searches can move to the next host quickly.
+The search client keeps its default timeouts. Sending a search twice does no harm, so a search should move to the next host quickly. To learn why the hosts are listed, see [Hosts](/clients/javascript/#hosts).
 
 ## Tested widgets
 

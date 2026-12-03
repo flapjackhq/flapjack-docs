@@ -6,6 +6,14 @@ import { fetchDocResource } from './fixtures'
 // "Last verified" line built from it.
 const facts = JSON.parse(readFileSync(new URL('../tests/verified-facts.json', import.meta.url), 'utf8'))
 const LAST_VERIFIED = `Last verified: ${facts.checked_on} against Flapjack`
+// Client connection pages carry their own later check date and engine version.
+const CONNECTION_PAGES = facts.client_connections.pages.map((page: string) => `/${page}/`)
+const verifiedLine = (path: string) =>
+  CONNECTION_PAGES.includes(path)
+    ? `Last verified: ${facts.client_connections.checked_on} against Flapjack Cloud (engine v${facts.client_connections.engine_version})`
+    : LAST_VERIFIED
+const verifiedEngine = (path: string) =>
+  CONNECTION_PAGES.includes(path) ? facts.client_connections.engine_version : facts.engine_version
 
 test.describe('Docs site — Home', () => {
   test('home page loads with title', async ({ page }) => {
@@ -289,6 +297,9 @@ const ALL_DOC_PAGES = [
   '/api/rules-and-synonyms/',
   '/clients/javascript/',
   '/clients/python/',
+  '/clients/php/',
+  '/clients/ruby/',
+  '/clients/go/',
   '/clients/curl/',
   '/compatibility-and-limits/',
 ] as const
@@ -428,8 +439,8 @@ test.describe('Docs site — Machine-readable current facts', () => {
       const mdPath = path === '/' ? '/index.md' : `${path.replace(/\/$/, '')}.md`
       const markdown = await fetchDocResource(request, mdPath)
       const body = await markdown.text()
-      expect(body).toContain(LAST_VERIFIED)
-      expect(body).toContain(`v${facts.engine_version}`)
+      expect(body).toContain(verifiedLine(path))
+      expect(body).toContain(`v${verifiedEngine(path)}`)
       // Verification stays out of the reader's way: no audit banner, no revision hash.
       expect(body).not.toContain('Checked:')
       expect(body).not.toContain(facts.api_sha.slice(0, 7))

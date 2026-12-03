@@ -91,6 +91,13 @@
       "javascript_v4": "4.27.0"
     },
     "evidence": "ci-20261203b/REPORT.md",
-    "scope": "Connection options checked against installed clients; prior hosted quickstarts and local retry timing accepted Dec 3. The older page-wide verification lines describe the retained Dec 2 API examples, not a fresh audit of all claims."
+    "engine_version_source": "Production /health does not report a version; 1.0.26 is the engine version pinned at the API commit production served on 2026-12-03 (dev_sha be10e9c).",
+    "pages": [
+      "clients/python",
+      "clients/php",
+      "clients/ruby",
+      "clients/go"
+    ],
+    "scope": "Connection options checked against installed clients; prior hosted quickstarts and local retry timing accepted Dec 3. The pages listed above contain only installation and connection facts, so they carry this date and engine version. Every other page keeps the page-wide verification line, which describes the retained Dec 2 API examples, not a fresh audit of all claims."
   }
 }

@@ -10,6 +10,11 @@ const DOCS = 'src/content/docs';
 const VERIFIED_CLOUD = `*Last verified: ${facts.checked_on} against Flapjack Cloud (engine v${facts.engine_version}).*`;
 const VERIFIED_ENGINE = `*Last verified: ${facts.checked_on} against Flapjack engine v${facts.engine_version}.*`;
 const SELF_HOSTED_PAGES = [`${DOCS}/guides/self-hosting.md`];
+// Client connection pages hold only facts rechecked on their own later date, so
+// they carry that date and engine version instead of the page-wide snapshot.
+const connections = facts.client_connections;
+const VERIFIED_CONNECTIONS = `*Last verified: ${connections.checked_on} against Flapjack Cloud (engine v${connections.engine_version}).*`;
+const CONNECTION_PAGES = connections.pages.map((page) => `${DOCS}/${page}.md`);
 
 async function pages(dir = DOCS) {
  const result = [];
@@ -26,9 +31,16 @@ const prose = (body) => body.replace(/^---\n[\s\S]*?\n---\n/, '').replace(/```[\
 
 test('every page ends with exactly one current last-verified line', async () => {
  for (const [path, body] of await pages()) {
-  const expected = SELF_HOSTED_PAGES.includes(path) ? VERIFIED_ENGINE : VERIFIED_CLOUD;
+  const expected = SELF_HOSTED_PAGES.includes(path) ? VERIFIED_ENGINE : CONNECTION_PAGES.includes(path) ? VERIFIED_CONNECTIONS : VERIFIED_CLOUD;
   assert.equal(body.trimEnd().split('\n').at(-1), expected, path);
   assert.equal(body.split('Last verified:').length - 1, 1, path + ': one verification line only');
+ }
+});
+
+test('every client connection page exists and lists all three hosts', async () => {
+ for (const path of CONNECTION_PAGES) {
+  const body = await readFile(path, 'utf8');
+  for (const host of connections.hosts) assert(body.includes(host), `${path}: ${host}`);
  }
 });
 
