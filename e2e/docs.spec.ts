@@ -453,7 +453,9 @@ test.describe('Docs site — Machine-readable current facts', () => {
     const main = page.getByRole('main')
     for (const value of ['v1.0.23', '100,000', '250 MB', '50,000', '1,048,576', '10,485,760', 'us-east-1', '/1/keys', 'generateSecuredApiKey', 'getObjects', 'multipleBatch', 'not supported yet: replicas', 'index_limit_reached']) await expect(main).toContainText(value)
     await expect(main).toContainText('Sorted replicas are not available')
-    await expect(main).toContainText('High availability and nearest-region routing are not available')
+    await expect(main).toContainText('New indexes on paid plans automatically get an HA pair, with a writer in one region and a follower in the other.')
+    await expect(main).toContainText('The service does not offer nearest-region routing.')
+    await expect(main).toContainText('eu-west-1')
     await expect(main).toContainText('Paid plans are coming soon and cannot be activated yet')
   })
 
