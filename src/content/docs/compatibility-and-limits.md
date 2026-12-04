@@ -79,7 +79,13 @@ CORS preflight (`OPTIONS`) requests are answered on every supported route, so br
 
 Key management, cross-index `getObjects`, `multipleBatch` and replicas fail with an error message that contains `not supported yet:`.
 
-Sorted replicas are not available, so sorting by a replica index (for example with the InstantSearch `sortBy` widget) is not available either. High availability and nearest-region routing are not available.
+Sorted replicas are not available, so sorting by a replica index (for example with the InstantSearch `sortBy` widget) is not available either. The service does not offer nearest-region routing.
+
+## High availability
+
+New indexes on paid plans automatically get an HA pair, with a writer in one region and a follower in the other.
+
+*Paid HA checked 2026-12-03 against engine v1.0.26.*
 
 ## Plan limits
 
@@ -107,9 +113,9 @@ Storage is measured in MB of 1,048,576 bytes. The published rate for hot storage
 
 The record limit applies to each record separately: a batch that fits the request limit can still contain a record that is too large.
 
-## Region
+## Regions
 
-Flapjack Cloud runs in one region: **us-east-1**, US East (N. Virginia).
+HA pairs use **us-east-1**, US East (N. Virginia), and **eu-west-1**, Europe (Ireland).
 
 ## Self-hosted engine
 
