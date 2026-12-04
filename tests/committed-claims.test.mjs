@@ -137,6 +137,7 @@ test('paid HA is described as automatic new-index pairing, separately from host 
   const body = await readFile(`${DOCS}/${page}`, 'utf8');
   assert(body.includes(expected), `${page}: missing scoped paid HA claim`);
   assert(!body.includes('High availability and nearest-region routing are not available.'), page);
+  assert(!/runs (?:in one region|only in)/i.test(body), `${page}: stale single-region claim`);
  }
  const compatibility = await readFile(`${DOCS}/compatibility-and-limits.md`, 'utf8');
  assert(!compatibility.split('## Not supported yet')[1].split('\n## ')[0].includes('High availability'));
