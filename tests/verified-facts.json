@@ -99,5 +99,18 @@
       "clients/go"
     ],
     "scope": "Connection options checked against installed clients; prior hosted quickstarts and local retry timing accepted Dec 3. The pages listed above contain only installation and connection facts, so they carry this date and engine version. Every other page keeps the page-wide verification line, which describes the retained Dec 2 API examples, not a fresh audit of all claims."
+  },
+  "paid_ha": {
+    "checked_on": "2026-12-03",
+    "api_sha": "b6d053bb637f36dacb3198f7bfc8aa9b51340bc8",
+    "engine_version": "1.0.26",
+    "scope": "new_indexes_on_paid_plans",
+    "regions": [
+      "us-east-1",
+      "eu-west-1"
+    ],
+    "explicit_followers_requested": false,
+    "records_verified_each_region": 2,
+    "cleanup_complete": true
   }
 }

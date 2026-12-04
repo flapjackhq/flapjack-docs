@@ -92,7 +92,7 @@ test('every unsupported operation and tested method is named on the compatibilit
  const body = await readFile(`${DOCS}/compatibility-and-limits.md`, 'utf8');
  const section = body.split('## Not supported yet')[1].split('\n## ')[0];
  for (const [step, phrase] of Object.entries(facts.hosted_journey.not_supported)) assert(section.includes(phrase), `${step}: ${phrase}`);
- for (const feature of ['Analytics', 'Insights events', 'A/B testing', 'personalization', 'recommendations', 'Dictionaries', 'High availability', 'nearest-region routing']) assert(section.includes(feature), feature);
+ for (const feature of ['Analytics', 'Insights events', 'A/B testing', 'personalization', 'recommendations', 'Dictionaries', 'nearest-region routing']) assert(section.includes(feature), feature);
  for (const error of Object.values(facts.hosted_journey.errors)) {
   const [status, ...message] = error.split(' ');
   assert(body.includes('`' + status + '`') && body.includes('`' + message.join(' ') + '`'), error);
@@ -126,4 +126,19 @@ test('internal links resolve to a page and a heading that exist', async () => {
    if (anchor) assert(anchors.get(target).has(anchor), `${path}: ${target}#${anchor} is not a heading`);
   }
  }
+});
+
+test('paid HA is described as automatic new-index pairing, separately from host retries', async () => {
+ const expected = 'New indexes on paid plans automatically get an HA pair, with a writer in one region and a follower in the other.';
+ assert.equal(facts.paid_ha?.scope, 'new_indexes_on_paid_plans');
+ assert.deepEqual(facts.paid_ha.regions, ['us-east-1', 'eu-west-1']);
+ assert.equal(facts.paid_ha.engine_version, '1.0.26');
+ for (const page of ['getting-started.md', 'guides/flapjack-cloud.md', 'compatibility-and-limits.md']) {
+  const body = await readFile(`${DOCS}/${page}`, 'utf8');
+  assert(body.includes(expected), `${page}: missing scoped paid HA claim`);
+  assert(!body.includes('High availability and nearest-region routing are not available.'), page);
+ }
+ const compatibility = await readFile(`${DOCS}/compatibility-and-limits.md`, 'utf8');
+ assert(!compatibility.split('## Not supported yet')[1].split('\n## ')[0].includes('High availability'));
+ assert(compatibility.includes(`Paid HA checked ${facts.paid_ha.checked_on} against engine v${facts.paid_ha.engine_version}`));
 });

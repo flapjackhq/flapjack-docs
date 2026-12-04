@@ -35,6 +35,8 @@ The `hosts` option is the only difference from an Algolia setup. It sends reques
 
 The first write to a new index name creates the index. There is nothing to set up in the console first.
 
+New indexes on paid plans automatically get an HA pair, with a writer in one region and a follower in the other.
+
 ```js
 const responses = await client.saveObjects({
   indexName: 'products',

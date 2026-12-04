@@ -25,9 +25,13 @@ In the console you can:
 
 You do not need the console to create an index. The first write through the API creates it.
 
-## Region
+## Regions and high availability
 
-Flapjack Cloud runs in one region: **us-east-1**, US East (N. Virginia).
+Flapjack Cloud uses **us-east-1**, US East (N. Virginia), and **eu-west-1**, Europe (Ireland), for HA pairs.
+
+New indexes on paid plans automatically get an HA pair, with a writer in one region and a follower in the other.
+
+*Paid HA checked 2026-12-03 against engine v1.0.26.*
 
 ## Pricing
 
