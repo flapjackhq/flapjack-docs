@@ -62,6 +62,8 @@ Requests and responses on these routes follow the [Algolia Search API](https://w
 | Save rules | POST | `/1/indexes/{indexName}/rules/batch` |
 | Clear rules | POST | `/1/indexes/{indexName}/rules/clear` |
 
+If `multipleBatch` fails partway through, earlier accepted writes remain and later runs are not attempted.
+
 CORS preflight (`OPTIONS`) requests are answered on every supported route, so browsers can call the search host directly.
 
 ## Not supported yet
