@@ -143,3 +143,13 @@ test('paid HA is described as automatic new-index pairing, separately from host 
  assert(!compatibility.split('## Not supported yet')[1].split('\n## ')[0].includes('High availability'));
  assert(compatibility.includes(`Paid HA checked ${facts.paid_ha.checked_on} against engine v${facts.paid_ha.engine_version}`));
 });
+
+test('the indexing client configures the same three ordered production hosts as client guides', async () => {
+ const body = await readFile('src/content/docs/api/indexing.md', 'utf8');
+ const examples = [...body.matchAll(/```(?:js|javascript)\n([\s\S]*?)```/g)].map(match => match[1]);
+ const clients = examples.filter(source => /hosts:/.test(source));
+ assert.equal(clients.length, 1);
+ assert.deepEqual([...clients[0].matchAll(/url: '([^']+)'/g)].map(match => match[1]), [
+  'search.flapjack.foo', 'search-2.flapjack.foo', 'search-3.flapjack.foo'
+ ]);
+});
