@@ -149,7 +149,7 @@ test('paid HA is described as automatic new-index pairing, separately from host 
 
 test('the indexing client configures the same three ordered production hosts as client guides', async () => {
  const body = await readFile('src/content/docs/api/indexing.md', 'utf8');
- const examples = [...body.matchAll(/```(?:js|javascript|jsx|ts|typescript|tsx)\n([\s\S]*?)```/g)].map(match => match[1]);
+ const examples = [...body.matchAll(/```(?:js|javascript|jsx|ts|typescript|tsx)(?:[ \t][^\n]*)?\n([\s\S]*?)```/g)].map(match => match[1]);
  const clients = examples.filter(source => /hosts:/.test(source));
  assert.equal(clients.length, 1);
  assert.deepEqual([...clients[0].matchAll(/url: '([^']+)'/g)].map(match => match[1]), [
@@ -157,14 +157,23 @@ test('the indexing client configures the same three ordered production hosts as 
  ]);
 });
 
+function hostExamples(body) {
+ return [...body.matchAll(/```(?:js|javascript|jsx|ts|typescript|tsx)(?:[ \t][^\n]*)?\n([\s\S]*?)```/g)]
+  .map(match => match[1]).filter(source => /\bhosts\b/u.test(source));
+}
+
+for (const [kind, label, source] of [
+ ['attributed fence', 'js title="Connect"', "const client = algoliasearch('app', 'key', { hosts: [] });"],
+ ['shorthand options', 'js', "const hosts = []; const client = algoliasearch('app', 'key', { hosts });"],
+]) test(`host scanner includes ${kind}`, () => {
+ assert.deepEqual(hostExamples('```'+label+'\n'+source+'\n```'), [source+'\n']);
+});
+
 // Execute host selection in the pinned official clients, without network access.
 for (const [path, body] of await pages()) {
  let example = 0;
- for (const [, source] of body.matchAll(
-  /```(?:js|javascript|jsx|ts|typescript|tsx)\n([\s\S]*?)```/g,
- )) {
+ for (const source of hostExamples(body)) {
   const literal = source.match(/hosts:\s*(\[[\s\S]*?\])/u)?.[1];
-  if (!/\bhosts\s*:/u.test(source)) continue;
   test(`${path} example ${++example}: SDK selects one write host and three read hosts`, async () => {
    assert(literal, 'host options must be parsed rather than silently skipped');
    const hosts = JSON.parse(
