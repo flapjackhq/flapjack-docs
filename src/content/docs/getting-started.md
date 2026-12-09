@@ -23,8 +23,8 @@ import { algoliasearch } from 'algoliasearch';
 const client = algoliasearch(process.env.FLAPJACK_APPLICATION_ID, process.env.FLAPJACK_API_KEY, {
   hosts: [
     { url: 'search.flapjack.foo', protocol: 'https', accept: 'readWrite' },
-    { url: 'search-2.flapjack.foo', protocol: 'https', accept: 'readWrite' },
-    { url: 'search-3.flapjack.foo', protocol: 'https', accept: 'readWrite' },
+    { url: 'search-2.flapjack.foo', protocol: 'https', accept: 'read' },
+    { url: 'search-3.flapjack.foo', protocol: 'https', accept: 'read' },
   ],
 });
 ```

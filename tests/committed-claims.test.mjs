@@ -1,3 +1,6 @@
+import { runInNewContext } from 'node:vm';
+import { algoliasearch } from 'algoliasearch';
+import algoliasearchV4 from 'algoliasearch-v4';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readdir, readFile } from 'node:fs/promises';
@@ -151,5 +154,118 @@ test('the indexing client configures the same three ordered production hosts as 
  assert.equal(clients.length, 1);
  assert.deepEqual([...clients[0].matchAll(/url: '([^']+)'/g)].map(match => match[1]), [
   'search.flapjack.foo', 'search-2.flapjack.foo', 'search-3.flapjack.foo'
+ ]);
+});
+
+// Execute host selection in the pinned official clients, without network access.
+for (const [path, body] of await pages()) {
+ let example = 0;
+ for (const [, source] of body.matchAll(
+  /```(?:js|javascript)\n([\s\S]*?)```/g,
+ )) {
+  const literal = source.match(/hosts:\s*(\[[\s\S]*?\])/u)?.[1];
+  if (!/\bhosts\s*:/u.test(source)) continue;
+  test(`${path} example ${++example}: SDK selects one write host and three read hosts`, async () => {
+   assert(literal, 'host options must be parsed rather than silently skipped');
+   const hosts = JSON.parse(
+    JSON.stringify(runInNewContext(`(${literal})`, {}, { timeout: 1000 })),
+   );
+   for (const read of [false, true]) {
+    const attempted = [];
+    const requester = {
+     send: async (request) => {
+      attempted.push(new URL(request.url).hostname);
+      return {
+       status: 503,
+       content: '{"message":"controlled unavailable","status":503}',
+       headers: {},
+       isTimedOut: false,
+      };
+     },
+    };
+    const v4 = typeof hosts[0].accept === 'number';
+    const client = (v4 ? algoliasearchV4 : algoliasearch)(
+     'test-app',
+     'test-key-not-a-secret',
+     { hosts, requester },
+    );
+    await assert.rejects(() =>
+     v4
+      ? read
+        ? client.initIndex('products').search('lamp')
+        : client
+           .initIndex('products')
+           .partialUpdateObject({
+            objectID: 'counter',
+            count: { _operation: 'Increment', value: 1 },
+           })
+      : read
+        ? client.searchSingleIndex({
+           indexName: 'products',
+           searchParams: { query: 'lamp' },
+          })
+        : client.partialUpdateObject({
+           indexName: 'products',
+           objectID: 'counter',
+           attributesToUpdate: { count: { _operation: 'Increment', value: 1 } },
+          }),
+    );
+    assert.deepEqual(
+     attempted,
+     read ? connections.hosts : [connections.hosts[0]],
+     read ? 'read candidates' : 'write candidates',
+    );
+   }
+  });
+ }
+}
+
+for (const [page, pattern, readOnly] of [
+ [
+  'python',
+  /Host\("([^"\n]+)"(?:,\s*accept=(CallType\.\w+))?\)/g,
+  'CallType.READ',
+ ],
+ [
+  'ruby',
+  /StatefulHost\.new\('([^'\n]+)'(?:,\s*accept:\s*(CallType::\w+))?\)/g,
+  'CallType::READ',
+ ],
+ [
+  'go',
+  /NewStatefulHost\("https",\s*"([^"\n]+)",\s*(call\.\w+)\)/g,
+  'call.IsRead',
+ ],
+]) {
+ test(`${page}: declared host capabilities allow one writer`, async () => {
+  const source = await readFile(`${DOCS}/clients/${page}.md`, 'utf8');
+  const hosts = [...source.matchAll(pattern)];
+  const readWrite = page === 'go' ? 'call.IsReadWrite' : undefined;
+  assert.deepEqual(
+   hosts.map((row) => row[1]),
+   connections.hosts,
+  );
+  assert.deepEqual(
+   hosts
+    .filter((row) => row[2] === readOnly || row[2] === readWrite)
+    .map((row) => row[1]),
+   connections.hosts,
+  );
+  assert.deepEqual(
+   hosts.filter((row) => row[2] === readWrite).map((row) => row[1]),
+   [connections.hosts[0]],
+  );
+ });
+}
+
+test('php: official host collection has separate read and write candidates', async () => {
+ const source = await readFile(`${DOCS}/clients/php.md`, 'utf8');
+ const arrays = source.match(
+  /ClusterHosts::create\(\s*(\[[^\]]+\]),\s*(\[[^\]]+\])\s*\)/,
+ );
+ assert(arrays, 'separate official read/write host collection');
+ assert.deepEqual(Array.from(runInNewContext(arrays[1])), connections.hosts);
+ assert.deepEqual(Array.from(runInNewContext(arrays[2])), [
+  connections.hosts[0],
  ]);
 });

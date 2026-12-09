@@ -19,23 +19,26 @@ composer require algolia/algoliasearch-client-php:4.55.1
 <?php
 require 'vendor/autoload.php';
 
+use Algolia\AlgoliaSearch\Algolia;
 use Algolia\AlgoliaSearch\Api\SearchClient;
+use Algolia\AlgoliaSearch\RetryStrategy\ApiWrapper;
+use Algolia\AlgoliaSearch\RetryStrategy\ClusterHosts;
 use Algolia\AlgoliaSearch\Configuration\SearchConfig;
 
 $config = SearchConfig::create(getenv('FLAPJACK_APPLICATION_ID'), getenv('FLAPJACK_API_KEY'));
-$config->setHosts([
+$hosts = ClusterHosts::create([
     'search.flapjack.foo',
     'search-2.flapjack.foo',
     'search-3.flapjack.foo',
-]);
-$client = SearchClient::createWithConfig($config);
+], ['search.flapjack.foo']);
+$client = new SearchClient(new ApiWrapper(Algolia::getHttpClient(), $config, $hosts), $config);
 ```
 
 Your application ID and API key are on the Connect card in the console at [cloud.flapjack.foo](https://cloud.flapjack.foo). The example reads them from the environment variables `FLAPJACK_APPLICATION_ID` and `FLAPJACK_API_KEY`.
 
 ## Hosts
 
-A host is an address that the client sends requests to. The client tries the hosts in the order listed, and if one does not answer or answers with a server error, it tries the next. One host still works.
+The primary host handles writes. Searches can use all three hosts in the listed order; if one does not answer or returns a server error, the client tries the next read host.
 
 ## Timeouts
 
@@ -43,7 +46,7 @@ By default, the client waits up to 30 seconds for a write. You do not need to ch
 
 ## Writes that are sent twice
 
-If a write gets no answer, the client sends it again. Saving a record, with or without an objectID, partial updates with plain values, deletes, settings, rules and synonyms are safe to send twice. An Increment, Decrement or Add operation can apply twice.
+Saving a record, with or without an objectID, partial updates with plain values, deletes, settings, rules and synonyms are safe to send twice. An Increment, Decrement or Add operation can apply twice.
 
 ## Next steps
 
