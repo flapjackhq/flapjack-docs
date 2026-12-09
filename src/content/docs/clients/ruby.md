@@ -18,30 +18,38 @@ gem install algolia -v 3.51.1
 ```ruby
 require 'algolia'
 
-hosts = [
-  Algolia::Transport::StatefulHost.new('search.flapjack.foo'),
-  Algolia::Transport::StatefulHost.new('search-2.flapjack.foo'),
-  Algolia::Transport::StatefulHost.new('search-3.flapjack.foo'),
-]
-config = Algolia::Configuration.new(
-  ENV.fetch('FLAPJACK_APPLICATION_ID'), ENV.fetch('FLAPJACK_API_KEY'), hosts, 'Search'
+writer_hosts = [Algolia::Transport::StatefulHost.new('search.flapjack.foo')]
+writer_config = Algolia::Configuration.new(
+  ENV.fetch('FLAPJACK_APPLICATION_ID'), ENV.fetch('FLAPJACK_API_KEY'), writer_hosts, 'Search'
 )
-client = Algolia::SearchClient.create_with_config(config)
+writer = Algolia::SearchClient.create_with_config(writer_config)
+
+search_hosts = [
+  Algolia::Transport::StatefulHost.new('search.flapjack.foo', accept: CallType::READ),
+  Algolia::Transport::StatefulHost.new('search-2.flapjack.foo', accept: CallType::READ),
+  Algolia::Transport::StatefulHost.new('search-3.flapjack.foo', accept: CallType::READ),
+]
+search_config = Algolia::Configuration.new(
+  ENV.fetch('FLAPJACK_APPLICATION_ID'), ENV.fetch('FLAPJACK_API_KEY'), search_hosts, 'Search'
+)
+searcher = Algolia::SearchClient.create_with_config(search_config)
 ```
 
 Your application ID and API key are on the Connect card in the console at [cloud.flapjack.foo](https://cloud.flapjack.foo). The example reads them from the environment variables `FLAPJACK_APPLICATION_ID` and `FLAPJACK_API_KEY`.
 
 ## Hosts
 
-A host is an address that the client sends requests to. The client tries the hosts in the order listed, and if one does not answer or answers with a server error, it tries the next. One host still works.
+Use `writer` for writes; it lists only the primary host. Use `searcher` for searches; it can try all three hosts in the listed order. The two clients keep separate host lists even when a host is marked down.
 
 ## Timeouts
+
+A write that times out or gets no answer may still have been applied; check before sending it again.
 
 By default, the client waits up to 30 seconds for a write. You do not need to change it.
 
 ## Writes that are sent twice
 
-If a write gets no answer, the client sends it again. Saving a record, with or without an objectID, partial updates with plain values, deletes, settings, rules and synonyms are safe to send twice. An Increment, Decrement or Add operation can apply twice.
+If a write gets no answer and multiple write hosts are configured, the client sends it again. Saving a record, with or without an objectID, partial updates with plain values, deletes, settings, rules and synonyms are safe to send twice. An Increment, Decrement or Add operation can apply twice.
 
 ## Next steps
 

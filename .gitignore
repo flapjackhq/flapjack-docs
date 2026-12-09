@@ -22,3 +22,6 @@ pnpm-debug.log*
 
 # wrangler local state
 .wrangler/
+
+# temporary official-client test dependencies
+.client-tools/

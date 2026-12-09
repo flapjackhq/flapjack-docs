@@ -16,6 +16,8 @@
     "sharp": "^0.34.2"
   },
   "devDependencies": {
-    "@playwright/test": "^1.58.2"
+    "@playwright/test": "^1.58.2",
+    "algoliasearch": "5.65.1",
+    "algoliasearch-v4": "npm:algoliasearch@4.27.0"
   }
 }

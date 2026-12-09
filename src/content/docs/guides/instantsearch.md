@@ -24,8 +24,8 @@ import { liteClient } from 'algoliasearch/lite';
 const searchClient = liteClient(applicationId, frontendKey, {
   hosts: [
     { url: 'search.flapjack.foo', protocol: 'https', accept: 'readWrite' },
-    { url: 'search-2.flapjack.foo', protocol: 'https', accept: 'readWrite' },
-    { url: 'search-3.flapjack.foo', protocol: 'https', accept: 'readWrite' },
+    { url: 'search-2.flapjack.foo', protocol: 'https', accept: 'read' },
+    { url: 'search-3.flapjack.foo', protocol: 'https', accept: 'read' },
   ],
 });
 

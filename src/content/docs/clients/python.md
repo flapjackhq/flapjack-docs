@@ -18,14 +18,14 @@ pip install algoliasearch==4.53.1
 ```python
 from algoliasearch.search.client import SearchClientSync
 from algoliasearch.search.config import SearchConfig
-from algoliasearch.http.hosts import Host, HostsCollection
+from algoliasearch.http.hosts import Host, HostsCollection, CallType
 import os
 
 config = SearchConfig(os.environ["FLAPJACK_APPLICATION_ID"], os.environ["FLAPJACK_API_KEY"])
 config.hosts = HostsCollection([
     Host("search.flapjack.foo"),
-    Host("search-2.flapjack.foo"),
-    Host("search-3.flapjack.foo"),
+    Host("search-2.flapjack.foo", accept=CallType.READ),
+    Host("search-3.flapjack.foo", accept=CallType.READ),
 ])
 client = SearchClientSync.create_with_config(config)
 ```
@@ -34,15 +34,17 @@ Your application ID and API key are on the Connect card in the console at [cloud
 
 ## Hosts
 
-A host is an address that the client sends requests to. The client tries the hosts in the order listed, and if one does not answer or answers with a server error, it tries the next. One host still works.
+The primary host handles writes. Searches can use all three hosts in the listed order; if one does not answer or returns a server error, the client tries the next read host.
 
 ## Timeouts
+
+A write that times out or gets no answer may still have been applied; check before sending it again.
 
 By default, the client waits up to 30 seconds for a write. You do not need to change it.
 
 ## Writes that are sent twice
 
-If a write gets no answer, the client sends it again. Saving a record, with or without an objectID, partial updates with plain values, deletes, settings, rules and synonyms are safe to send twice. An Increment, Decrement or Add operation can apply twice.
+If a write gets no answer and multiple write hosts are configured, the client sends it again. Saving a record, with or without an objectID, partial updates with plain values, deletes, settings, rules and synonyms are safe to send twice. An Increment, Decrement or Add operation can apply twice.
 
 ## Next steps
 

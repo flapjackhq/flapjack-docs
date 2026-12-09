@@ -17,6 +17,8 @@ curl --fail-with-body https://search.flapjack.foo/1/indexes/products/query \
 
 ## Write records
 
+A write that times out or gets no answer may still have been applied; check before sending it again.
+
 ```sh
 curl --fail-with-body https://search.flapjack.foo/1/indexes/products/batch \
   -H "X-Algolia-Application-Id: $FLAPJACK_APPLICATION_ID" \

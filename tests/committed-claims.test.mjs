@@ -1,3 +1,6 @@
+import { runInNewContext } from 'node:vm';
+import { algoliasearch } from 'algoliasearch';
+import algoliasearchV4 from 'algoliasearch-v4';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readdir, readFile } from 'node:fs/promises';
@@ -146,10 +149,78 @@ test('paid HA is described as automatic new-index pairing, separately from host 
 
 test('the indexing client configures the same three ordered production hosts as client guides', async () => {
  const body = await readFile('src/content/docs/api/indexing.md', 'utf8');
- const examples = [...body.matchAll(/```(?:js|javascript)\n([\s\S]*?)```/g)].map(match => match[1]);
+ const examples = [...body.matchAll(/```(?:js|javascript|jsx|ts|typescript|tsx)\n([\s\S]*?)```/g)].map(match => match[1]);
  const clients = examples.filter(source => /hosts:/.test(source));
  assert.equal(clients.length, 1);
  assert.deepEqual([...clients[0].matchAll(/url: '([^']+)'/g)].map(match => match[1]), [
   'search.flapjack.foo', 'search-2.flapjack.foo', 'search-3.flapjack.foo'
  ]);
 });
+
+// Execute host selection in the pinned official clients, without network access.
+for (const [path, body] of await pages()) {
+ let example = 0;
+ for (const [, source] of body.matchAll(
+  /```(?:js|javascript|jsx|ts|typescript|tsx)\n([\s\S]*?)```/g,
+ )) {
+  const literal = source.match(/hosts:\s*(\[[\s\S]*?\])/u)?.[1];
+  if (!/\bhosts\s*:/u.test(source)) continue;
+  test(`${path} example ${++example}: SDK selects one write host and three read hosts`, async () => {
+   assert(literal, 'host options must be parsed rather than silently skipped');
+   const hosts = JSON.parse(
+    JSON.stringify(runInNewContext(`(${literal})`, {}, { timeout: 1000 })),
+   );
+   for (const read of [false, true]) {
+    const attempted = [];
+    const requester = {
+     send: async (request) => {
+      attempted.push(new URL(request.url).hostname);
+      return {
+       status: 503,
+       content: '{"message":"controlled unavailable","status":503}',
+       headers: {},
+       isTimedOut: false,
+      };
+     },
+    };
+    const v4 = typeof hosts[0].accept === 'number';
+    const client = (v4 ? algoliasearchV4 : algoliasearch)(
+     'test-app',
+     'test-key-not-a-secret',
+     { hosts, requester },
+    );
+    for (let call = 0; call < (read ? 1 : 2); call++) {
+     attempted.length = 0;
+     await assert.rejects(() =>
+     v4
+      ? read
+        ? client.initIndex('products').search('lamp')
+        : client
+           .initIndex('products')
+           .partialUpdateObject({
+            objectID: 'counter',
+            count: { _operation: 'Increment', value: 1 },
+           })
+      : read
+        ? client.searchSingleIndex({
+           indexName: 'products',
+           searchParams: { query: 'lamp' },
+          })
+        : client.partialUpdateObject({
+           indexName: 'products',
+           objectID: 'counter',
+           attributesToUpdate: { count: { _operation: 'Increment', value: 1 } },
+          }),
+    );
+    assert.deepEqual(
+     attempted,
+     read ? connections.hosts : [connections.hosts[0]],
+     read ? 'read candidates' : 'write candidates',
+    );
+    }
+   }
+  });
+ }
+}
+
+// Python, PHP, Ruby and Go fences run through the real libraries in tests/client-hosts.py.

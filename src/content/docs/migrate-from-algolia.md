@@ -7,7 +7,7 @@ Flapjack Cloud implements the Algolia Search API. To move an application, keep t
 
 ## Change the connection
 
-Copy your application ID and API key from the Connect card at [cloud.flapjack.foo](https://cloud.flapjack.foo). Then list all three Flapjack Cloud hosts. With the JavaScript client on Node.js, also set `timeouts`, as explained below.
+Copy your application ID and API key from the Connect card at [cloud.flapjack.foo](https://cloud.flapjack.foo). Then configure the primary for writes and all three Flapjack Cloud hosts for reads. With the JavaScript client on Node.js, also set `timeouts`, as explained below.
 
 ```js
 import { algoliasearch } from 'algoliasearch';
@@ -15,8 +15,8 @@ import { algoliasearch } from 'algoliasearch';
 const client = algoliasearch(process.env.FLAPJACK_APPLICATION_ID, process.env.FLAPJACK_API_KEY, {
   hosts: [
     { url: 'search.flapjack.foo', protocol: 'https', accept: 'readWrite' },
-    { url: 'search-2.flapjack.foo', protocol: 'https', accept: 'readWrite' },
-    { url: 'search-3.flapjack.foo', protocol: 'https', accept: 'readWrite' },
+    { url: 'search-2.flapjack.foo', protocol: 'https', accept: 'read' },
+    { url: 'search-3.flapjack.foo', protocol: 'https', accept: 'read' },
   ],
   timeouts: { connect: 20000, read: 5000, write: 30000 },
 });
@@ -30,21 +30,23 @@ console.log(result.nbHits);
 
 Replace `products` with one of your own indexes. This search was run with `algoliasearch` 5.64.0 and a single host against a 50-record `products` index on Flapjack Cloud, and returned five hits. The three hosts and the `timeouts` setting were checked with version 5.65.1.
 
-Version 4 of the JavaScript client works too; see [JavaScript Client](/clients/javascript/#version-4). For Python, PHP, Ruby and Go, list the same three hosts in the client's hosts option; see [Python](/clients/python/), [PHP](/clients/php/), [Ruby](/clients/ruby/) and [Go](/clients/go/).
+Version 4 of the JavaScript client works too; see [JavaScript Client](/clients/javascript/#version-4). For Python, PHP, Ruby and Go, use the same primary write host and three read hosts; see [Python](/clients/python/), [PHP](/clients/php/), [Ruby](/clients/ruby/) and [Go](/clients/go/).
 
 ### Hosts
 
-A host is an address that the client sends requests to. The client tries the hosts in the order listed, and if one does not answer or answers with a server error, it tries the next. One host still works.
+The primary host handles writes. Searches can use all three hosts in the listed order; if one does not answer or returns a server error, the client tries the next read host.
 
 ### Timeouts
 
-By default, on Node.js, the JavaScript client waits only 2 seconds for the first response. A write that takes longer is sent again to the next host, although it arrived. If you list only one host, the call fails instead. The `timeouts` setting in the example raises that first wait to 20 seconds. [Timeouts](/clients/javascript/#timeouts) on the JavaScript page explains what this costs and when to use a second client for searches.
+A write that times out or gets no answer may still have been applied; check before sending it again.
+
+By default, on Node.js, the JavaScript client waits only 2 seconds for the first response. A write can take longer than this wait. The `timeouts` setting in the example raises that first wait to 20 seconds. Writes use only the primary host; searches can try all three read hosts. [Timeouts](/clients/javascript/#timeouts) on the JavaScript page explains the search wait and when to use a second client for searches.
 
 Python, PHP, Ruby and Go wait up to 30 seconds for a write by default. You do not need to change their timeouts.
 
 ### Writes that are sent twice
 
-If a write gets no answer, the client sends it again. Saving a record, with or without an objectID, partial updates with plain values, deletes, settings, rules and synonyms are safe to send twice. An Increment, Decrement or Add operation can apply twice.
+If a write gets no answer and multiple write hosts are configured, the client sends it again. Saving a record, with or without an objectID, partial updates with plain values, deletes, settings, rules and synonyms are safe to send twice. An Increment, Decrement or Add operation can apply twice.
 
 ## Move your data
 
