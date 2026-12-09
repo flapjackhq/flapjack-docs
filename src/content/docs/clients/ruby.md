@@ -32,6 +32,7 @@ search_hosts = [
 search_config = Algolia::Configuration.new(
   ENV.fetch('FLAPJACK_APPLICATION_ID'), ENV.fetch('FLAPJACK_API_KEY'), search_hosts, 'Search'
 )
+# Use searcher only for searches: a write on it tries all three hosts.
 searcher = Algolia::SearchClient.create_with_config(search_config)
 ```
 
