@@ -38,13 +38,13 @@ The primary host handles writes. Searches can use all three hosts in the listed 
 
 ## Timeouts
 
-By default, on Node.js, the JavaScript client waits 2 seconds for the first response. The example sets `connect: 20000` to wait up to 20 seconds for that first response. These timeout values are milliseconds.
+By default, on Node.js, the JavaScript client waits 2 seconds for the first response. A write can take longer than this wait. If you list only one host, the call fails, although the write arrived. The example sets `connect: 20000` to wait up to 20 seconds for that first response. These timeout values are milliseconds.
 
 A write uses only the primary host. Searches can use all three hosts. With these timeouts a search can wait up to 20, 80 and 100 seconds across the three hosts. For faster search fallback, use a separate search-only client with the default timeouts, as shown below.
 
 ## Writes that are sent twice
 
-Saving a record, with or without an objectID, partial updates with plain values, deletes, settings, rules and synonyms are safe to send twice. An Increment, Decrement or Add operation can apply twice.
+If a write gets no answer and multiple write hosts are configured, the client sends it again. Saving a record, with or without an objectID, partial updates with plain values, deletes, settings, rules and synonyms are safe to send twice. An Increment, Decrement or Add operation can apply twice.
 
 ## Use the client
 

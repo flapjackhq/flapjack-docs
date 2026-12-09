@@ -149,7 +149,7 @@ test('paid HA is described as automatic new-index pairing, separately from host 
 
 test('the indexing client configures the same three ordered production hosts as client guides', async () => {
  const body = await readFile('src/content/docs/api/indexing.md', 'utf8');
- const examples = [...body.matchAll(/```(?:js|javascript)\n([\s\S]*?)```/g)].map(match => match[1]);
+ const examples = [...body.matchAll(/```(?:js|javascript|jsx|ts|typescript|tsx)\n([\s\S]*?)```/g)].map(match => match[1]);
  const clients = examples.filter(source => /hosts:/.test(source));
  assert.equal(clients.length, 1);
  assert.deepEqual([...clients[0].matchAll(/url: '([^']+)'/g)].map(match => match[1]), [
@@ -161,7 +161,7 @@ test('the indexing client configures the same three ordered production hosts as 
 for (const [path, body] of await pages()) {
  let example = 0;
  for (const [, source] of body.matchAll(
-  /```(?:js|javascript)\n([\s\S]*?)```/g,
+  /```(?:js|javascript|jsx|ts|typescript|tsx)\n([\s\S]*?)```/g,
  )) {
   const literal = source.match(/hosts:\s*(\[[\s\S]*?\])/u)?.[1];
   if (!/\bhosts\s*:/u.test(source)) continue;
@@ -189,7 +189,9 @@ for (const [path, body] of await pages()) {
      'test-key-not-a-secret',
      { hosts, requester },
     );
-    await assert.rejects(() =>
+    for (let call = 0; call < (read ? 1 : 2); call++) {
+     attempted.length = 0;
+     await assert.rejects(() =>
      v4
       ? read
         ? client.initIndex('products').search('lamp')
@@ -215,57 +217,10 @@ for (const [path, body] of await pages()) {
      read ? connections.hosts : [connections.hosts[0]],
      read ? 'read candidates' : 'write candidates',
     );
+    }
    }
   });
  }
 }
 
-for (const [page, pattern, readOnly] of [
- [
-  'python',
-  /Host\("([^"\n]+)"(?:,\s*accept=(CallType\.\w+))?\)/g,
-  'CallType.READ',
- ],
- [
-  'ruby',
-  /StatefulHost\.new\('([^'\n]+)'(?:,\s*accept:\s*(CallType::\w+))?\)/g,
-  'CallType::READ',
- ],
- [
-  'go',
-  /NewStatefulHost\("https",\s*"([^"\n]+)",\s*(call\.\w+)\)/g,
-  'call.IsRead',
- ],
-]) {
- test(`${page}: declared host capabilities allow one writer`, async () => {
-  const source = await readFile(`${DOCS}/clients/${page}.md`, 'utf8');
-  const hosts = [...source.matchAll(pattern)];
-  const readWrite = page === 'go' ? 'call.IsReadWrite' : undefined;
-  assert.deepEqual(
-   hosts.map((row) => row[1]),
-   connections.hosts,
-  );
-  assert.deepEqual(
-   hosts
-    .filter((row) => row[2] === readOnly || row[2] === readWrite)
-    .map((row) => row[1]),
-   connections.hosts,
-  );
-  assert.deepEqual(
-   hosts.filter((row) => row[2] === readWrite).map((row) => row[1]),
-   [connections.hosts[0]],
-  );
- });
-}
-
-test('php: official host collection has separate read and write candidates', async () => {
- const source = await readFile(`${DOCS}/clients/php.md`, 'utf8');
- const arrays = source.match(
-  /ClusterHosts::create\(\s*(\[[^\]]+\]),\s*(\[[^\]]+\])\s*\)/,
- );
- assert(arrays, 'separate official read/write host collection');
- assert.deepEqual(Array.from(runInNewContext(arrays[1])), connections.hosts);
- assert.deepEqual(Array.from(runInNewContext(arrays[2])), [
-  connections.hosts[0],
- ]);
-});
+// Python, PHP, Ruby and Go fences run through the real libraries in tests/client-hosts.py.

@@ -29,6 +29,10 @@ jobs:
     name: Build and verify claims
     if: github.event_name != 'schedule'
     runs-on: ubuntu-24.04
+    env:
+      BUNDLE_GEMFILE: ${{ github.workspace }}/tests/clients/Gemfile
+      BUNDLE_PATH: ${{ github.workspace }}/.client-tools/ruby
+      BUNDLE_FROZEN: 'true'
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -36,6 +40,21 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1
+        with:
+          ruby-version: '3.4'
+          bundler: '2.6.9'
+      - name: Install pinned official clients for host-policy proofs
+        run: |
+          python3 -m venv .client-tools/python
+          .client-tools/python/bin/pip install algoliasearch==4.53.1
+          mkdir -p .client-tools/php
+          composer require --working-dir=.client-tools/php algolia/algoliasearch-client-php:4.55.1 --no-interaction --no-plugins --no-scripts
+          bundle install
+      - name: Prove second-write host selection with real clients
+        env:
+          CLIENT_PHP_AUTOLOAD: ${{ github.workspace }}/.client-tools/php/vendor/autoload.php
+        run: python3 tests/client-hosts.py
       - run: npm run build
       - run: npx playwright install --with-deps chromium
       # Runs against the freshly built `dist` via the config's webServer.

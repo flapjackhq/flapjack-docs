@@ -46,7 +46,7 @@ By default, the client waits up to 30 seconds for a write. You do not need to ch
 
 ## Writes that are sent twice
 
-Saving a record, with or without an objectID, partial updates with plain values, deletes, settings, rules and synonyms are safe to send twice. An Increment, Decrement or Add operation can apply twice.
+If a write gets no answer and multiple write hosts are configured, the client sends it again. Saving a record, with or without an objectID, partial updates with plain values, deletes, settings, rules and synonyms are safe to send twice. An Increment, Decrement or Add operation can apply twice.
 
 ## Next steps
 

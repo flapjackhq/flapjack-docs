@@ -1,0 +1,2 @@
+source "https://rubygems.org"
+gem "algolia", "3.51.1"
