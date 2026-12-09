@@ -43,6 +43,8 @@ Use `writer` for writes; it lists only the primary host. Use `searcher` for sear
 
 ## Timeouts
 
+A write that times out or gets no answer may still have been applied; check before sending it again.
+
 By default, the client waits up to 30 seconds for a write. You do not need to change it.
 
 ## Writes that are sent twice

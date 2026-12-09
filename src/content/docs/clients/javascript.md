@@ -38,7 +38,9 @@ The primary host handles writes. Searches can use all three hosts in the listed 
 
 ## Timeouts
 
-By default, on Node.js, the JavaScript client waits 2 seconds for the first response. A write can take longer than this wait. If you list only one host, the call fails, although the write arrived. The example sets `connect: 20000` to wait up to 20 seconds for that first response. These timeout values are milliseconds.
+A write that times out or gets no answer may still have been applied; check before sending it again.
+
+By default, on Node.js, the JavaScript client waits 2 seconds for the first response. A write can take longer than this wait. The example sets `connect: 20000` to wait up to 20 seconds for that first response. These timeout values are milliseconds.
 
 A write uses only the primary host. Searches can use all three hosts. With these timeouts a search can wait up to 20, 80 and 100 seconds across the three hosts. For faster search fallback, use a separate search-only client with the default timeouts, as shown below.
 

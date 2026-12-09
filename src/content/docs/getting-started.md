@@ -31,6 +31,8 @@ const client = algoliasearch(process.env.FLAPJACK_APPLICATION_ID, process.env.FL
 
 The `hosts` option is the only difference from an Algolia setup. It sends requests to the three Flapjack Cloud hosts over HTTPS.
 
+A write that times out or gets no answer may still have been applied; check before sending it again.
+
 ## Index records
 
 The first write to a new index name creates the index. There is nothing to set up in the console first.

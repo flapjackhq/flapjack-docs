@@ -38,7 +38,9 @@ The primary host handles writes. Searches can use all three hosts in the listed 
 
 ### Timeouts
 
-By default, on Node.js, the JavaScript client waits only 2 seconds for the first response. A write can take longer than this wait. If you list only one host, the call fails, although the write arrived. The `timeouts` setting in the example raises that first wait to 20 seconds. Writes use only the primary host; searches can try all three read hosts. [Timeouts](/clients/javascript/#timeouts) on the JavaScript page explains the search wait and when to use a second client for searches.
+A write that times out or gets no answer may still have been applied; check before sending it again.
+
+By default, on Node.js, the JavaScript client waits only 2 seconds for the first response. A write can take longer than this wait. The `timeouts` setting in the example raises that first wait to 20 seconds. Writes use only the primary host; searches can try all three read hosts. [Timeouts](/clients/javascript/#timeouts) on the JavaScript page explains the search wait and when to use a second client for searches.
 
 Python, PHP, Ruby and Go wait up to 30 seconds for a write by default. You do not need to change their timeouts.
 
